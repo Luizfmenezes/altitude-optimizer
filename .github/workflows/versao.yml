@@ -19,6 +19,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ github.ref_name }}
         run: |
+          gh release view $env:VERSAO *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Esta versão já foi publicada.'; exit 0 }
           $exe = 'bin/setup/AltitudeOptimizer-Setup.exe'
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
           $notas = "Baixe o **AltitudeOptimizer-Setup.exe**, abra e clique em Instalar.`n`nPrecisa do Windows 11 de 64 bits.`n`nSHA256: ``$hash``"
