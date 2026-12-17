@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <ProjectGuid>{A1717DE0-0511-4A17-8DE0-A1717DE00513}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AltitudeInstalador</RootNamespace>
+    <AssemblyName>AltitudeOptimizer-Setup</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>latest</LangVersion>
+    <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <ApplicationManifest>..\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Recursos\altitude.ico</ApplicationIcon>
+    <PlatformTarget>x64</PlatformTarget>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <OutputPath>..\bin\setup\</OutputPath>
+    <IntermediateOutputPath>..\obj\setup\</IntermediateOutputPath>
+    <WarningLevel>3</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Instalador.cs" />
+    <Resource Include="..\Recursos\altitude.ico"><Link>altitude.ico</Link></Resource>
+    <Resource Include="..\Recursos\Fontes\*.ttf"><Link>Fontes\%(Filename)%(Extension)</Link></Resource>
+    <EmbeddedResource Include="..\bin\AltitudeOptimizer.exe"><LogicalName>AltitudeOptimizer.exe</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\LICENSE"><LogicalName>LICENSE</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\CREDITOS.md"><LogicalName>CREDITOS.md</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

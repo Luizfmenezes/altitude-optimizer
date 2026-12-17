@@ -1,0 +1,25 @@
+# Ao receber uma etiqueta como v1.0, compila e publica o instalador na página de versões.
+name: Publicar versão
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        shell: pwsh
+        run: ./compilar.ps1
+      - name: Publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ github.ref_name }}
+        run: |
+          $exe = 'bin/setup/AltitudeOptimizer-Setup.exe'
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          $notas = "Baixe o **AltitudeOptimizer-Setup.exe**, abra e clique em Instalar.`n`nPrecisa do Windows 11 de 64 bits.`n`nSHA256: ``$hash``"
+          gh release create $env:VERSAO $exe --title "Altitude Optimizer $($env:VERSAO.TrimStart('v'))" --notes $notas
