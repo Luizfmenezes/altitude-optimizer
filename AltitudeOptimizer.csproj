@@ -43,10 +43,6 @@
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
-    <Reference Include="System.Management.Automation">
-      <HintPath>$(WINDIR)\Microsoft.NET\assembly\GAC_MSIL\System.Management.Automation\v4.0_3.0.0.0__31bf3856ad364e35\System.Management.Automation.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="UI\App.xaml">
@@ -55,7 +51,6 @@
     <Page Include="UI\Janela.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Compile Include="Motor\**\*.cs" />
     <Compile Include="Altitude\*.cs" />
     <Compile Include="UI\*.cs" />
   </ItemGroup>
@@ -65,12 +60,6 @@
     <EmbeddedResource Include="Recursos\Icones\*.png">
       <LogicalName>icone.%(Filename)%(Extension)</LogicalName>
       <WithCulture>false</WithCulture>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Motor\Scripts\*">
-      <LogicalName>script.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="LICENSE">
-      <LogicalName>LICENSE</LogicalName>
     </EmbeddedResource>
     <None Include="app.manifest" />
   </ItemGroup>

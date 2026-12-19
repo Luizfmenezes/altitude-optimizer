@@ -1,4 +1,4 @@
-// Altitude Optimizer. Port do ModoJogo.ps1 da Win11-Otimizado. GPL-3.0.
+// Altitude Optimizer. Modo jogo e limpeza de memória.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,7 +7,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using Optimizer;
 
 namespace Altitude {
     /// <summary>
@@ -53,7 +52,7 @@ namespace Altitude {
                 string caminho = Caminho((int)pid);
                 if (caminho != null && EhJogo(caminho)) Iniciar((int)pid);
             }
-            catch (Exception ex) { Logger.LogError("ModoJogo.Passo", ex.Message, ex.StackTrace); }
+            catch (Exception ex) { Log.Erro("ModoJogo.Passo", ex.Message, ex.StackTrace); }
             finally { _dentro = 0; }
         }
 
@@ -86,7 +85,7 @@ namespace Altitude {
 
                 _plano = Novidades.PlanoAtivo;
                 try { if (_plano != Novidades.PlanoAltitude) Novidades.PlanoLigar(); else _plano = null; }
-                catch (Exception ex) { _plano = null; Logger.LogError("ModoJogo.Plano", ex.Message, ex.StackTrace); }
+                catch (Exception ex) { _plano = null; Log.Erro("ModoJogo.Plano", ex.Message, ex.StackTrace); }
 
                 // Antitrapaças podem bloquear a mudança de prioridade; o resto continua valendo.
                 try { jogo.PriorityClass = ProcessPriorityClass.High; } catch { }
@@ -127,7 +126,7 @@ namespace Altitude {
                 if (!string.IsNullOrEmpty(_plano)) Sistema.Rodar("powercfg.exe", "/setactive " + _plano);
                 foreach (int id in Baixados) try { using (Process p = Process.GetProcessById(id)) p.PriorityClass = ProcessPriorityClass.Normal; } catch { }
                 try { using (Process p = Process.GetProcessById(_pid)) if (p.ProcessName == _nome) p.PriorityClass = ProcessPriorityClass.Normal; } catch { }
-                if (_buscaParada) Utilities.StartService("WSearch");
+                if (_buscaParada) Servico.Iniciar("WSearch");
                 _pid = 0; _nome = null; _plano = null; _buscaParada = false; Baixados.Clear();
             }
             Avisar();
@@ -143,23 +142,32 @@ namespace Altitude {
 
         static MEMORYSTATUSEX Memoria() { MEMORYSTATUSEX m = new MEMORYSTATUSEX(); m.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)); GlobalMemoryStatusEx(ref m); return m; }
 
-        /// <summary>Esvazia o cache de memória em espera. Não fecha programas.</summary>
-        public static bool LimparMemoria()
+        /// <summary>
+        /// Esvazia o cache de memória em espera. Com "completa", antes devolve ao Windows a memória que os
+        /// programas reservaram e não estão usando. Não fecha nada.
+        /// </summary>
+        public static bool LimparMemoria(bool completa = false)
         {
-            IntPtr tok; long luid;
-            if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
-            try
+            if (!Privilegio("SeProfileSingleProcessPrivilege")) return false;
+            int comando;
+            if (completa)
             {
-                if (!LookupPrivilegeValue(null, "SeProfileSingleProcessPrivilege", out luid)) return false;
-                TokPriv t = new TokPriv { Count = 1, Luid = luid, Attr = 2 };
-                AdjustTokenPrivileges(tok, false, ref t, 0, IntPtr.Zero, IntPtr.Zero);
-                int comando = 4; // MemoryPurgeStandbyList
-                return NtSetSystemInformation(80, ref comando, 4) == 0;
+                comando = 2; NtSetSystemInformation(80, ref comando, 4); // MemoryEmptyWorkingSets
+                comando = 3; NtSetSystemInformation(80, ref comando, 4); // MemoryFlushModifiedList
             }
+            comando = 4; // MemoryPurgeStandbyList
+            return NtSetSystemInformation(80, ref comando, 4) == 0;
+        }
+
+        /// <summary>Liga, neste programa, uma permissão que o administrador tem mas vem desligada.</summary>
+        internal static bool Privilegio(string nome)
+        {
+            IntPtr tok; long luid; if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
+            try { if (!LookupPrivilegeValue(null, nome, out luid)) return false; TokPriv t = new TokPriv { Count = 1, Luid = luid, Attr = 2 }; return AdjustTokenPrivileges(tok, false, ref t, 0, IntPtr.Zero, IntPtr.Zero) && Marshal.GetLastWin32Error() == 0; }
             finally { CloseHandle(tok); }
         }
 
-        static string Caminho(int pid)
+        internal static string Caminho(int pid)
         {
             IntPtr h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return null;
             try { StringBuilder b = new StringBuilder(1024); int n = b.Capacity; return QueryFullProcessImageName(h, 0, b, ref n) ? b.ToString() : null; }

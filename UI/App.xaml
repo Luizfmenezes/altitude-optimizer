@@ -16,6 +16,10 @@
       <SolidColorBrush x:Key="CinzaMedio" Color="#A7A2A4"/>
       <SolidColorBrush x:Key="CinzaEscuro" Color="#6B6467"/>
       <SolidColorBrush x:Key="Branco" Color="#FFFFFF"/>
+      <!-- Só para estado: certo e atenção. Nunca como enfeite. -->
+      <SolidColorBrush x:Key="Verde" Color="#5FC48A"/>
+      <SolidColorBrush x:Key="Ambar" Color="#E8B04B"/>
+      <SolidColorBrush x:Key="Fundo" Color="#20181A"/>
 
       <FontFamily x:Key="FonteTexto">pack://application:,,,/AltitudeOptimizer;component/Recursos/Fontes/#Red Hat Text</FontFamily>
       <FontFamily x:Key="FonteTitulo">pack://application:,,,/AltitudeOptimizer;component/Recursos/Fontes/#Red Hat Display</FontFamily>
@@ -63,14 +67,21 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
-              <Grid>
+              <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><ScaleTransform x:Name="Z"/></Grid.RenderTransform>
                 <Border x:Name="F" Background="{TemplateBinding Background}" CornerRadius="8"/>
                 <Border x:Name="L" Background="#FFFFFF" Opacity="0" CornerRadius="8"/>
                 <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
               <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="L" Property="Opacity" Value="0.08"/></Trigger>
-                <Trigger Property="IsPressed" Value="True"><Setter TargetName="L" Property="Opacity" Value="0.02"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="L" Storyboard.TargetProperty="Opacity" To="0.1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                  <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="L" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.08"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.08"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                  <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -117,16 +128,16 @@
           <Setter.Value>
             <ControlTemplate TargetType="ToggleButton">
               <Grid Width="44" Height="24" Background="Transparent">
-                <Border x:Name="T" CornerRadius="12" Background="{StaticResource CinzaEscuro}"/>
+                <Border CornerRadius="12" Background="{StaticResource CinzaEscuro}"/>
+                <Border x:Name="T" CornerRadius="12" Background="{StaticResource Vermelho}" Opacity="0"/>
                 <Ellipse x:Name="B" Width="16" Height="16" Fill="{StaticResource Branco}" HorizontalAlignment="Left" Margin="4,0,0,0">
                   <Ellipse.RenderTransform><TranslateTransform x:Name="P"/></Ellipse.RenderTransform>
                 </Ellipse>
               </Grid>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                  <Setter TargetName="T" Property="Background" Value="{StaticResource Vermelho}"/>
-                  <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="P" Storyboard.TargetProperty="X" To="20" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-                  <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="P" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                  <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="P" Storyboard.TargetProperty="X" To="20" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                  <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="P" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
               </ControlTemplate.Triggers>
@@ -146,7 +157,7 @@
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="RadioButton">
-              <Border x:Name="F" CornerRadius="8" Background="Transparent" Padding="12,8">
+              <Border x:Name="F" CornerRadius="8" Background="Transparent" Padding="12,10">
                 <StackPanel Orientation="Horizontal">
                   <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource FonteIcone}" FontSize="16" Width="28" VerticalAlignment="Center"/>
                   <ContentPresenter VerticalAlignment="Center"/>
@@ -155,7 +166,7 @@
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource PainelAlto}"/></Trigger>
                 <Trigger Property="IsChecked" Value="True">
-                  <Setter TargetName="F" Property="Background" Value="{StaticResource Vermelho}"/>
+                  <Setter TargetName="F" Property="Background" Value="Transparent"/>
                   <Setter Property="Foreground" Value="{StaticResource Branco}"/>
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -208,32 +219,102 @@
         </Setter>
       </Style>
 
-      <!-- Cartão de programa, na página Aplicativos -->
+      <!-- Cartão de programa, na página Aplicativos. O conteúdo vem do código. -->
       <Style TargetType="CheckBox" x:Key="CartaoPrograma">
         <Setter Property="Foreground" Value="{StaticResource Gelo}"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Width" Value="194"/>
-        <Setter Property="Height" Value="64"/>
+        <Setter Property="Height" Value="76"/>
         <Setter Property="Margin" Value="0,0,10,10"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="CheckBox">
-              <Border x:Name="F" CornerRadius="10" Background="{StaticResource Painel}" BorderBrush="{StaticResource Borda}" BorderThickness="1.5" Padding="12,0">
+              <Border x:Name="F" CornerRadius="10" Background="{StaticResource Painel}" BorderBrush="{StaticResource Borda}" BorderThickness="1.5" Padding="14,0,12,0">
                 <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/></Grid.ColumnDefinitions>
-                  <Image Source="{Binding}" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40" Margin="12,0,6,0" VerticalAlignment="Center"/>
-                  <Border x:Name="Q" Grid.Column="2" Width="20" Height="20" CornerRadius="10" Background="{StaticResource Vermelho}" VerticalAlignment="Center" Visibility="Hidden">
-                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource FonteIcone}" FontSize="11" Foreground="{StaticResource Branco}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ContentPresenter VerticalAlignment="Center"/>
+                  <Grid x:Name="M" Grid.Column="1" Width="22" Height="22" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <Ellipse Stroke="{StaticResource CinzaEscuro}" StrokeThickness="1.5"/>
+                    <Grid x:Name="Q" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                      <Grid.RenderTransform><ScaleTransform x:Name="QZ" ScaleX="0.5" ScaleY="0.5"/></Grid.RenderTransform>
+                      <Ellipse Fill="{StaticResource Vermelho}"/>
+                      <TextBlock Text="&#xE73E;" FontFamily="{StaticResource FonteIcone}" FontSize="11" Foreground="{StaticResource Branco}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Grid>
                 </Grid>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource PainelAlto}"/></Trigger>
-                <Trigger Property="IsChecked" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="{StaticResource Vermelho}"/><Setter TargetName="Q" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="F" Property="BorderBrush" Value="{StaticResource Vermelho}"/>
+                  <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Q" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/><DoubleAnimation Storyboard.TargetName="QZ" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="QZ" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><CubicEase/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                  <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Q" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/><DoubleAnimation Storyboard.TargetName="QZ" Storyboard.TargetProperty="ScaleX" To="0.5" Duration="0:0:0.12"/><DoubleAnimation Storyboard.TargetName="QZ" Storyboard.TargetProperty="ScaleY" To="0.5" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="M" Property="Visibility" Value="Collapsed"/><Setter TargetName="F" Property="Background" Value="Transparent"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Filtro em forma de pílula -->
+      <Style TargetType="RadioButton" x:Key="Filtro">
+        <Setter Property="Foreground" Value="{StaticResource CinzaClaro}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,8,8"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="F" CornerRadius="16" Background="{StaticResource Painel}" BorderBrush="{StaticResource Borda}" BorderThickness="1" Padding="14,7"><ContentPresenter/></Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource PainelAlto}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource Gelo}"/><Setter TargetName="F" Property="BorderBrush" Value="{StaticResource Gelo}"/><Setter Property="Foreground" Value="{StaticResource Tinta}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Opção de uma lista em que só uma vale: perfis e servidores DNS -->
+      <Style TargetType="RadioButton" x:Key="Escolha">
+        <Setter Property="Foreground" Value="{StaticResource Gelo}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="F" CornerRadius="10" Background="Transparent" BorderBrush="Transparent" BorderThickness="1.5" Padding="14,11"><ContentPresenter/></Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource Painel}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource Painel}"/><Setter TargetName="F" Property="BorderBrush" Value="{StaticResource Vermelho}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Linha ou cartão inteiro que se clica -->
+      <Style TargetType="Button" x:Key="Superficie">
+        <Setter Property="Foreground" Value="{StaticResource Gelo}"/>
+        <Setter Property="FontFamily" Value="{StaticResource FonteTexto}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="12"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="F" CornerRadius="10" Background="{StaticResource Painel}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource PainelAlto}"/></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="F" Property="Background" Value="{StaticResource Borda}"/></Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>
@@ -387,10 +468,27 @@
         <Setter Property="FontSize" Value="13"/>
       </Style>
       <Style TargetType="ProgressBar">
-        <Setter Property="Height" Value="4"/>
+        <Setter Property="Height" Value="6"/>
         <Setter Property="Foreground" Value="{StaticResource Vermelho}"/>
-        <Setter Property="Background" Value="{StaticResource PainelAlto}"/>
-        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{StaticResource Borda}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ProgressBar">
+              <Grid ClipToBounds="True">
+                <Border x:Name="PART_Track" CornerRadius="3" Background="{TemplateBinding Background}"/>
+                <Border x:Name="PART_Indicator" CornerRadius="3" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
+                <Border x:Name="I" CornerRadius="3" Background="{TemplateBinding Foreground}" Width="160" HorizontalAlignment="Left" Visibility="Collapsed"><Border.RenderTransform><TranslateTransform x:Name="IX" X="-160"/></Border.RenderTransform></Border>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsIndeterminate" Value="True">
+                  <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/><Setter TargetName="I" Property="Visibility" Value="Visible"/>
+                  <Trigger.EnterActions><BeginStoryboard x:Name="Vai"><Storyboard><DoubleAnimation Storyboard.TargetName="IX" Storyboard.TargetProperty="X" From="-160" To="900" Duration="0:0:1.6" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                  <Trigger.ExitActions><StopStoryboard BeginStoryboardName="Vai"/></Trigger.ExitActions>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
       </Style>
     </ResourceDictionary>
   </Application.Resources>

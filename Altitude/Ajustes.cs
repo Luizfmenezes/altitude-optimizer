@@ -1,8 +1,7 @@
-// Altitude Optimizer. Parte de um port do Optimizer (hellzerg), GPL-3.0.
+// Altitude Optimizer. Lista de ajustes do programa.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Optimizer;
 
 namespace Altitude {
     public enum Aba { Desempenho, ModoJogo, Privacidade, Windows11, Recursos, Avancado }
@@ -55,7 +54,7 @@ namespace Altitude {
                 Novidades.DesempenhoLigar, Novidades.DesempenhoDesligar, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control", "WaitToKillServiceTimeout", "2000")).Recomendado = true;
             novo("menus", "Abrir menus sem atraso", "Open menus instantly",
                 "Os menus aparecem na hora, sem a espera padrão de 0,4 segundo.", "Menus show at once, without the default 0.4 second wait.",
-                OptimizeHelper.RemoveMenusDelay, OptimizeHelper.RestoreMenusDelay, () => Reg.E(@"HKCU\Control Panel\Desktop", "MenuShowDelay", "0")).Recomendado = true;
+                () => Mudancas.Fazer("menus", true), () => Mudancas.Fazer("menus", false), () => Reg.E(@"HKCU\Control Panel\Desktop", "MenuShowDelay", "0")).Recomendado = true;
             novo("efeitos", "Reduzir efeitos visuais", "Reduce visual effects",
                 "Desliga animações e transparência. As fontes suaves e as miniaturas continuam.", "Turns off animations and transparency. Smooth fonts and thumbnails stay.",
                 Novidades.EfeitosLigar, Novidades.EfeitosDesligar, () => Reg.E(@"HKCU\Control Panel\Desktop\WindowMetrics", "MinAnimate", "0") && Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0))
@@ -71,10 +70,10 @@ namespace Altitude {
                 () => Reg.E(PolWin + "AppPrivacy", "LetAppsRunInBackground", 2)).Recomendado = true;
             novo("compatibilidade", "Desligar o assistente de compatibilidade", "Turn off the compatibility assistant",
                 "Para de vigiar programas antigos em busca de problemas.", "Stops watching older programs for problems.",
-                OptimizeHelper.DisableCompatibilityAssistant, OptimizeHelper.EnableCompatibilityAssistant, () => Servico.Desativado("PcaSvc"));
+                () => Mudancas.Fazer("compatibilidade", true), () => Mudancas.Fazer("compatibilidade", false), () => Servico.Desativado("PcaSvc"));
             novo("errosWindows", "Desligar relatórios de erro", "Turn off error reports",
                 "Não grava nem envia relatórios quando um programa trava.", "Does not record or send reports when a program crashes.",
-                OptimizeHelper.DisableErrorReporting, OptimizeHelper.EnableErrorReporting, () => Reg.E(PolWin + "Windows Error Reporting", "Disabled", 1)).Recomendado = true;
+                () => Mudancas.Fazer("errosWindows", true), () => Mudancas.Fazer("errosWindows", false), () => Reg.E(PolWin + "Windows Error Reporting", "Disabled", 1)).Recomendado = true;
 
             grupo(Aba.Desempenho, "Processador e energia", "Processor and power");
             novo("planoEnergia", "Usar o plano de energia Altitude", "Use the Altitude power plan",
@@ -95,24 +94,24 @@ namespace Altitude {
                 Novidades.VbsDesligada, Novidades.VbsPadrao, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity", 0)).Com(a => { a.Recomendado = true; a.Reinicia = true; });
             novo("hibernacao", "Desligar a hibernação", "Turn off hibernation",
                 "Libera vários GB no disco e desliga a inicialização rápida.", "Frees several GB and turns off fast startup.",
-                Utilities.DisableHibernation, Utilities.EnableHibernation, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled", 0)).Recomendado = true;
+                () => Mudancas.Fazer("hibernacao", true), () => Mudancas.Fazer("hibernacao", false), () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled", 0)).Recomendado = true;
             novo("esperaModerna", "Desligar o modo de espera moderno", "Turn off modern standby",
                 "Em notebook, usa a suspensão clássica, que gasta menos bateria.", "On laptops, uses classic sleep, which drains less battery.",
-                OptimizeHelper.DisableModernStandby, OptimizeHelper.EnableModernStandby, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Power", "PlatformAoAcOverride", 0)).Reinicia = true;
+                () => Mudancas.Fazer("esperaModerna", true), () => Mudancas.Fazer("esperaModerna", false), () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Power", "PlatformAoAcOverride", 0)).Reinicia = true;
 
             grupo(Aba.Desempenho, "Disco e memória", "Disk and memory");
             novo("ntfs", "Não registrar o último acesso a arquivos", "Do not record last file access",
                 "Evita uma gravação no disco a cada arquivo aberto.", "Avoids one disk write for every file opened.",
-                OptimizeHelper.DisableNTFSTimeStamp, OptimizeHelper.EnableNTFSTimeStamp, Novidades.UltimoAcessoDesligado).Recomendado = true;
+                () => Mudancas.Fazer("ntfs", true), () => Mudancas.Fazer("ntfs", false), Novidades.UltimoAcessoDesligado).Recomendado = true;
             novo("superfetch", "Desligar o SysMain (Superfetch)", "Turn off SysMain (Superfetch)",
                 "Útil em disco rígido antigo. Em SSD, quase não faz diferença.", "Useful on old hard drives. Makes little difference on an SSD.",
-                OptimizeHelper.DisableSuperfetch, OptimizeHelper.EnableSuperfetch, () => Servico.Desativado("SysMain"));
+                () => Mudancas.Fazer("superfetch", true), () => Mudancas.Fazer("superfetch", false), () => Servico.Desativado("SysMain"));
             novo("indexacao", "Desligar a indexação da busca", "Turn off search indexing",
                 "Menos uso de disco. A busca do Windows fica mais lenta.", "Less disk use. Windows search gets slower.",
-                OptimizeHelper.DisableSearch, OptimizeHelper.EnableSearch, () => Servico.Desativado("WSearch"));
+                () => Mudancas.Fazer("indexacao", true), () => Mudancas.Fazer("indexacao", false), () => Servico.Desativado("WSearch"));
             novo("restauracao", "Desligar a Restauração do Sistema", "Turn off System Restore",
                 "Libera espaço e apaga os pontos existentes.", "Frees space and deletes existing points.",
-                OptimizeHelper.DisableSystemRestore, OptimizeHelper.EnableSystemRestore, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore", "DisableSR", 1))
+                () => Mudancas.Fazer("restauracao", true), () => Mudancas.Fazer("restauracao", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore", "DisableSR", 1))
                 .Com(a => { a.RiscoPt = "Todos os pontos de restauração serão apagados e você não poderá voltar o Windows a um estado anterior."; a.RiscoEn = "All restore points will be deleted and you will not be able to roll Windows back."; });
 
             // ---------------------------------------------------------------- Modo jogo (ajustes fixos)
@@ -134,118 +133,118 @@ namespace Altitude {
                 () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1)).Com(a => { a.Recomendado = true; a.Reinicia = true; });
             novo("gravacao", "Desligar a gravação da Game Bar", "Turn off Game Bar recording",
                 "Para a captura em segundo plano. O OBS e similares continuam funcionando.", "Stops background capture. OBS and similar tools keep working.",
-                OptimizeHelper.DisableGameBar, OptimizeHelper.EnableGameBar, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0)).Recomendado = true;
+                () => Mudancas.Fazer("gravacao", true), () => Mudancas.Fazer("gravacao", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0)).Recomendado = true;
             novo("mouse", "Desligar a aceleração do mouse", "Turn off mouse acceleration",
                 "O cursor anda sempre a mesma distância para o mesmo movimento.", "The pointer always travels the same distance for the same movement.",
                 Novidades.MouseLigar, Novidades.MouseDesligar, () => Reg.E(@"HKCU\Control Panel\Mouse", "MouseSpeed", "0")).Reinicia = true;
             novo("redeJogos", "Não limitar a rede durante mídia", "Do not throttle the network during media",
                 "Remove o limite de pacotes que o Windows aplica quando há som ou vídeo.", "Removes the packet limit Windows applies while audio or video plays.",
-                OptimizeHelper.DisableNetworkThrottling, OptimizeHelper.EnableNetworkThrottling, () => Reg.E(Novidades.PerfilMidia, "NetworkThrottlingIndex", -1));
+                () => Mudancas.Fazer("redeJogos", true), () => Mudancas.Fazer("redeJogos", false), () => Reg.E(Novidades.PerfilMidia, "NetworkThrottlingIndex", -1));
             novo("xbox", "Desligar os serviços do Xbox", "Turn off Xbox services",
                 "Só para quem não usa Game Pass, Minecraft ou jogos da Store.", "Only if you do not use Game Pass, Minecraft or Store games.",
-                OptimizeHelper.DisableXboxLive, Novidades.XboxLigar, () => Servico.Desativado("XblAuthManager"));
+                () => Mudancas.Fazer("xbox", true), () => Mudancas.Fazer("xbox", false), () => Servico.Desativado("XblAuthManager"));
 
             // ---------------------------------------------------------------- Privacidade
             grupo(Aba.Privacidade, "Windows", "Windows");
             novo("telemetriaServicos", "Desligar serviços de telemetria", "Turn off telemetry services",
                 "Para os serviços que enviam dados de uso à Microsoft.", "Stops the services that send usage data to Microsoft.",
-                OptimizeHelper.DisableTelemetryServices, OptimizeHelper.EnableTelemetryServices, () => Servico.Desativado("DiagTrack") && Reg.E(PolWin + "AppCompat", "AITEnable", 0)).Recomendado = true;
+                () => Mudancas.Fazer("telemetriaServicos", true), () => Mudancas.Fazer("telemetriaServicos", false), () => Servico.Desativado("DiagTrack") && Reg.E(PolWin + "AppCompat", "AITEnable", 0)).Recomendado = true;
             novo("telemetriaTarefas", "Desligar tarefas de telemetria", "Turn off telemetry tasks",
                 "Desliga as tarefas agendadas que coletam dados.", "Turns off the scheduled tasks that collect data.",
-                OptimizeHelper.DisableTelemetryTasks, OptimizeHelper.EnableTelemetryTasks, Novidades.TarefasTelemetriaDesligadas).Recomendado = true;
+                () => Mudancas.Fazer("telemetriaTarefas", true), () => Mudancas.Fazer("telemetriaTarefas", false), Novidades.TarefasTelemetriaDesligadas).Recomendado = true;
             novo("ia", "Desligar Copilot e Recall", "Turn off Copilot and Recall",
                 "Também impede que o Windows guarde imagens da tela.", "Also keeps Windows from saving screen snapshots.",
                 Novidades.IaDesligar, Novidades.IaLigar, () => Reg.E(PolWin + "WindowsCopilot", "TurnOffWindowsCopilot", 1) && Reg.E(PolWin + "WindowsAI", "DisableAIDataAnalysis", 1)).Recomendado = true;
             novo("anuncios", "Desligar anúncios e sugestões", "Turn off ads and suggestions",
                 "Tira propagandas do menu Iniciar, das Configurações e dos avisos.", "Removes ads from Start, Settings and notifications.",
-                OptimizeHelper.DisableStartMenuAds, OptimizeHelper.EnableStartMenuAds, () => Reg.E(Cdm, "SystemPaneSuggestionsEnabled", 0) && Reg.E(Cdm, "SubscribedContent-338388Enabled", 0)).Recomendado = true;
+                () => Mudancas.Fazer("anuncios", true), () => Mudancas.Fazer("anuncios", false), () => Reg.E(Cdm, "SystemPaneSuggestionsEnabled", 0) && Reg.E(Cdm, "SubscribedContent-338388Enabled", 0)).Recomendado = true;
             novo("buscaWeb", "Tirar a web da busca do Windows", "Remove the web from Windows search",
                 "A busca mostra só seus arquivos, apps e configurações.", "Search shows only your files, apps and settings.",
-                OptimizeHelper.DisableCortana, OptimizeHelper.EnableCortana, () => Reg.E(PolWin + "Windows Search", "DisableWebSearch", 1) && Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0)).Recomendado = true;
+                () => Mudancas.Fazer("buscaWeb", true), () => Mudancas.Fazer("buscaWeb", false), () => Reg.E(PolWin + "Windows Search", "DisableWebSearch", 1) && Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0)).Recomendado = true;
             novo("privacidade", "Privacidade reforçada", "Enhanced privacy",
                 "Bloqueia localização, biometria, sincronização e dispositivos próximos.", "Blocks location, biometrics, sync and nearby devices.",
-                OptimizeHelper.EnhancePrivacy, OptimizeHelper.CompromisePrivacy, () => Reg.E(PolWin + "LocationAndSensors", "DisableLocation", 1) && Reg.E(PolWin + "System", "EnableCdp", 0));
+                () => Mudancas.Fazer("privacidade", true), () => Mudancas.Fazer("privacidade", false), () => Reg.E(PolWin + "LocationAndSensors", "DisableLocation", 1) && Reg.E(PolWin + "System", "EnableCdp", 0));
             novo("sensores", "Desligar serviços de sensores", "Turn off sensor services",
                 "Rotação automática e brilho adaptável deixam de funcionar.", "Auto-rotate and adaptive brightness stop working.",
-                OptimizeHelper.DisableSensorServices, OptimizeHelper.EnableSensorServices, () => Servico.Desativado("SensorService"));
+                () => Mudancas.Fazer("sensores", true), () => Mudancas.Fazer("sensores", false), () => Servico.Desativado("SensorService"));
             novo("areaTransferencia", "Desligar o histórico da área de transferência", "Turn off clipboard history",
                 "O Win+V deixa de funcionar.", "Win+V stops working.",
-                OptimizeHelper.DisableCloudClipboard, OptimizeHelper.EnableCloudClipboard, () => Reg.E(PolWin + "System", "AllowClipboardHistory", 0));
+                () => Mudancas.Fazer("areaTransferencia", true), () => Mudancas.Fazer("areaTransferencia", false), () => Reg.E(PolWin + "System", "AllowClipboardHistory", 0));
             novo("midia", "Desligar o compartilhamento de mídia", "Turn off media sharing",
                 "Para o serviço de rede do Windows Media Player.", "Stops the Windows Media Player network service.",
-                OptimizeHelper.DisableMediaPlayerSharing, OptimizeHelper.EnableMediaPlayerSharing, () => Servico.Desativado("WMPNetworkSvc"));
+                () => Mudancas.Fazer("midia", true), () => Mudancas.Fazer("midia", false), () => Servico.Desativado("WMPNetworkSvc"));
             novo("defenderTelemetria", "Não enviar amostras do Defender", "Do not send Defender samples",
                 "Desliga a nuvem do Defender, que ajuda a barrar vírus novos.", "Turns off Defender cloud protection, which helps stop new viruses.",
-                OptimizeHelper.DisableDefenderTelemetry, OptimizeHelper.EnableDefenderTelemetry, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet", "SpynetReporting", 0))
+                () => Mudancas.Fazer("defenderTelemetria", true), () => Mudancas.Fazer("defenderTelemetria", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet", "SpynetReporting", 0))
                 .Com(a => { a.RiscoPt = "O Defender continua ligado, mas demora mais para reconhecer vírus novos."; a.RiscoEn = "Defender stays on, but takes longer to recognize new viruses."; });
 
             grupo(Aba.Privacidade, "Programas", "Programs");
             novo("chrome", "Desligar telemetria do Chrome", "Turn off Chrome telemetry", "Para o envio de estatísticas de uso.", "Stops sending usage statistics.",
-                OptimizeHelper.DisableChromeTelemetry, OptimizeHelper.EnableChromeTelemetry, () => Reg.E(@"HKLM\SOFTWARE\Policies\Google\Chrome", "MetricsReportingEnabled", 0));
+                () => Mudancas.Fazer("chrome", true), () => Mudancas.Fazer("chrome", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Google\Chrome", "MetricsReportingEnabled", 0));
             novo("firefox", "Desligar telemetria do Firefox", "Turn off Firefox telemetry", "Para o envio de estatísticas de uso.", "Stops sending usage statistics.",
-                OptimizeHelper.DisableFirefoxTelemetry, OptimizeHelper.EnableFirefoxTelemetry, () => Reg.E(@"HKLM\SOFTWARE\Policies\Mozilla\Firefox", "DisableTelemetry", 1));
+                () => Mudancas.Fazer("firefox", true), () => Mudancas.Fazer("firefox", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Mozilla\Firefox", "DisableTelemetry", 1));
             novo("edge", "Desligar telemetria do Edge", "Turn off Edge telemetry", "Para o envio de estatísticas e de personalização.", "Stops sending statistics and personalization data.",
-                OptimizeHelper.DisableEdgeTelemetry, OptimizeHelper.EnableEdgeTelemetry, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "MetricsReportingEnabled", 0));
+                () => Mudancas.Fazer("edge", true), () => Mudancas.Fazer("edge", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "MetricsReportingEnabled", 0));
             novo("edgeBarra", "Tirar a barra lateral do Edge", "Remove the Edge sidebar", "Remove a barra do Copilot e as campanhas do Edge.", "Removes the Copilot bar and Edge campaigns.",
-                OptimizeHelper.DisableEdgeDiscoverBar, OptimizeHelper.EnableEdgeDiscoverBar, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled", 0));
+                () => Mudancas.Fazer("edgeBarra", true), () => Mudancas.Fazer("edgeBarra", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled", 0));
             novo("office", "Desligar telemetria do Office", "Turn off Office telemetry", "Vale para o Office 2016 ou mais novo.", "Applies to Office 2016 or newer.",
-                OptimizeHelper.DisableOffice2016Telemetry, OptimizeHelper.EnableOffice2016Telemetry, () => Reg.E(@"HKCU\Software\Policies\Microsoft\Office\16.0\osm", "enablelogging", 0) || Reg.E(@"HKCU\SOFTWARE\Microsoft\Office\16.0\osm", "Enablelogging", 0) || Novidades.OfficeTelemetriaDesligada());
+                () => Mudancas.Fazer("office", true), () => Mudancas.Fazer("office", false), () => Reg.E(@"HKCU\Software\Policies\Microsoft\Office\16.0\osm", "enablelogging", 0));
             novo("visualStudio", "Desligar telemetria do Visual Studio", "Turn off Visual Studio telemetry", "Para o envio de estatísticas e de comentários.", "Stops sending statistics and feedback.",
-                OptimizeHelper.DisableVisualStudioTelemetry, OptimizeHelper.EnableVisualStudioTelemetry, () => Reg.E(@"HKCU\Software\Microsoft\VisualStudio\Telemetry", "TurnOffSwitch", 1));
+                () => Mudancas.Fazer("visualStudio", true), () => Mudancas.Fazer("visualStudio", false), () => Reg.E(@"HKCU\Software\Microsoft\VisualStudio\Telemetry", "TurnOffSwitch", 1));
             novo("nvidia", "Desligar telemetria da NVIDIA", "Turn off NVIDIA telemetry", "Só tem efeito com o driver da NVIDIA instalado.", "Only works with the NVIDIA driver installed.",
-                OptimizeHelper.DisableNvidiaTelemetry, OptimizeHelper.EnableNvidiaTelemetry, () => Servico.Desativado("NvTelemetryContainer"));
+                () => Mudancas.Fazer("nvidia", true), () => Mudancas.Fazer("nvidia", false), () => Reg.E(@"HKLM\SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client", "OptInOrOutPreference", 0));
 
             // ---------------------------------------------------------------- Windows 11
             grupo(Aba.Windows11, "Barra de tarefas e menu Iniciar", "Taskbar and Start");
             novo("barraEsquerda", "Alinhar a barra à esquerda", "Align the taskbar to the left", "O botão Iniciar vai para o canto, como no Windows 10.", "The Start button moves to the corner, as in Windows 10.",
-                OptimizeHelper.AlignTaskbarToLeft, OptimizeHelper.AlignTaskbarToCenter, () => Reg.E(Adv, "TaskbarAl", 0));
+                () => Mudancas.Fazer("barraEsquerda", true), () => Mudancas.Fazer("barraEsquerda", false), () => Reg.E(Adv, "TaskbarAl", 0));
             novo("widgets", "Desligar widgets e notícias", "Turn off widgets and news", "Remove o painel de widgets e o clima da barra.", "Removes the widgets panel and the taskbar weather.",
                 Novidades.WidgetsDesligar, Novidades.WidgetsLigar, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0)).Com(a => { a.Recomendado = true; a.Explorador = true; });
             novo("chat", "Tirar o Chat da barra", "Remove Chat from the taskbar", "Esconde o ícone do Teams pessoal.", "Hides the personal Teams icon.",
-                OptimizeHelper.DisableChat, OptimizeHelper.EnableChat, () => Reg.E(Adv, "TaskbarMn", 0)).Recomendado = true;
+                () => Mudancas.Fazer("chat", true), () => Mudancas.Fazer("chat", false), () => Reg.E(Adv, "TaskbarMn", 0)).Recomendado = true;
             novo("caixaBusca", "Esconder a busca da barra", "Hide search on the taskbar", "A tecla Windows continua abrindo a busca.", "The Windows key still opens search.",
-                OptimizeHelper.HideTaskbarSearch, OptimizeHelper.ShowTaskbarSearch, () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 0));
+                () => Mudancas.Fazer("caixaBusca", true), () => Mudancas.Fazer("caixaBusca", false), () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 0));
             novo("finalizarTarefa", "Finalizar tarefa pela barra", "End task from the taskbar", "Mostra essa opção ao clicar com o botão direito em um app aberto.", "Shows this option when you right-click an open app.",
                 () => Reg.Gravar(Adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1), () => Reg.Gravar(Adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 0),
                 () => Reg.E(Adv + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1)).Recomendado = true;
             novo("iconesBandeja", "Mostrar todos os ícones da bandeja", "Show all tray icons", "Nenhum ícone fica escondido ao lado do relógio.", "No icon stays hidden next to the clock.",
-                OptimizeHelper.ShowAllTrayIcons, OptimizeHelper.HideTrayIcons, () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer", "EnableAutoTray", 0)).Explorador = true;
+                () => Mudancas.Fazer("iconesBandeja", true), () => Mudancas.Fazer("iconesBandeja", false), () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer", "EnableAutoTray", 0)).Explorador = true;
 
             grupo(Aba.Windows11, "Explorador de Arquivos", "File Explorer");
             novo("menuClassico", "Menu clássico do botão direito", "Classic right-click menu", "Mostra todas as opções de uma vez, sem \"Mostrar mais opções\".", "Shows every option at once, without \"Show more options\".",
-                OptimizeHelper.DisableShowMoreOptions, OptimizeHelper.EnableShowMoreOptions, () => Reg.Existe(@"HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32")).Explorador = true;
+                () => Mudancas.Fazer("menuClassico", true), () => Mudancas.Fazer("menuClassico", false), () => Reg.Existe(@"HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32")).Explorador = true;
             novo("compacto", "Modo compacto", "Compact mode", "Menos espaço entre os arquivos.", "Less space between files.",
-                OptimizeHelper.EnableFilesCompactMode, OptimizeHelper.DisableFilesCompactMode, () => Reg.E(Adv, "UseCompactMode", 1)).Explorador = true;
+                () => Mudancas.Fazer("compacto", true), () => Mudancas.Fazer("compacto", false), () => Reg.E(Adv, "UseCompactMode", 1)).Explorador = true;
             novo("historico", "Não mostrar arquivos recentes", "Do not show recent files", "O Explorador abre em Este Computador, sem histórico.", "Explorer opens in This PC, with no history.",
-                () => OptimizeHelper.DisableQuickAccessHistory(), () => OptimizeHelper.EnableQuickAccessHistory(), () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer", "ShowRecent", 0));
+                () => Mudancas.Fazer("historico", true), () => Mudancas.Fazer("historico", false), () => Reg.E(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer", "ShowRecent", 0));
             novo("transmitir", "Tirar \"Transmitir para dispositivo\"", "Remove \"Cast to device\"", "Remove essa opção do menu do botão direito.", "Removes this option from the right-click menu.",
-                OptimizeHelper.RemoveCastToDevice, OptimizeHelper.AddCastToDevice, () => Reg.Ler(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{7AD84985-87B4-4a16-BE58-8B72A5B390F7}") != null).Explorador = true;
+                () => Mudancas.Fazer("transmitir", true), () => Mudancas.Fazer("transmitir", false), () => Reg.Ler(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{7AD84985-87B4-4a16-BE58-8B72A5B390F7}") != null).Explorador = true;
             novo("caminhosLongos", "Permitir caminhos longos", "Allow long paths", "Aceita pastas e arquivos com mais de 260 caracteres no caminho.", "Accepts folder and file paths longer than 260 characters.",
-                OptimizeHelper.EnableLongPaths, OptimizeHelper.DisableLongPaths, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", 1)).Recomendado = true;
+                () => Mudancas.Fazer("caminhosLongos", true), () => Mudancas.Fazer("caminhosLongos", false), () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", 1)).Recomendado = true;
             novo("fotosClassico", "Visualizador de Fotos clássico", "Classic Photo Viewer", "Traz de volta o visualizador do Windows 7.", "Brings back the Windows 7 viewer.",
-                OptimizeHelper.RestoreClassicPhotoViewer, OptimizeHelper.DisableClassicPhotoViewer, () => Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations", ".jpg", "PhotoViewer.FileAssoc.Tiff") || Reg.E(@"HKCU\Software\Classes\.jpg", "", "PhotoViewer.FileAssoc.Tiff") || Reg.Existe(@"HKCR\Applications\photoviewer.dll\shell\open\command") && Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations", ".png", "PhotoViewer.FileAssoc.Png"));
+                () => Mudancas.Fazer("fotosClassico", true), () => Mudancas.Fazer("fotosClassico", false), () => Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows Photo Viewer\Capabilities\FileAssociations", ".jpg", "PhotoViewer.FileAssoc.Tiff"));
 
             grupo(Aba.Windows11, "Janelas, teclado e toque", "Windows, keyboard and touch");
             novo("encaixe", "Desligar os layouts de encaixe", "Turn off snap layouts", "O menu de layouts não aparece ao passar o mouse em maximizar.", "The layouts menu no longer appears over the maximize button.",
-                OptimizeHelper.DisableSnapAssist, OptimizeHelper.EnableSnapAssist, () => Reg.E(Adv, "EnableSnapAssistFlyout", 0));
+                () => Mudancas.Fazer("encaixe", true), () => Mudancas.Fazer("encaixe", false), () => Reg.E(Adv, "EnableSnapAssistFlyout", 0));
             novo("teclasAderencia", "Desligar as teclas de aderência", "Turn off sticky keys", "Apertar Shift cinco vezes não interrompe mais o jogo.", "Pressing Shift five times no longer interrupts a game.",
-                OptimizeHelper.DisableStickyKeys, OptimizeHelper.EnableStickyKeys, () => Reg.E(@"HKCU\Control Panel\Accessibility\StickyKeys", "Flags", "506")).Recomendado = true;
+                () => Mudancas.Fazer("teclasAderencia", true), () => Mudancas.Fazer("teclasAderencia", false), () => Reg.E(@"HKCU\Control Panel\Accessibility\StickyKeys", "Flags", "506")).Recomendado = true;
             novo("tinta", "Desligar o Windows Ink", "Turn off Windows Ink", "Só para quem não usa caneta.", "Only if you do not use a pen.",
-                OptimizeHelper.DisableWindowsInk, OptimizeHelper.EnableWindowsInk, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\WindowsInkWorkspace", "AllowWindowsInkWorkspace", 0));
+                () => Mudancas.Fazer("tinta", true), () => Mudancas.Fazer("tinta", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\WindowsInkWorkspace", "AllowWindowsInkWorkspace", 0));
             novo("ortografia", "Desligar correção e previsão de texto", "Turn off spelling and text prediction", "Vale para o teclado virtual e apps da Store.", "Applies to the touch keyboard and Store apps.",
-                OptimizeHelper.DisableSpellingAndTypingFeatures, OptimizeHelper.EnableSpellingAndTypingFeatures, () => Reg.E(@"HKCU\SOFTWARE\Microsoft\TabletTip\1.7", "EnableSpellchecking", 0));
+                () => Mudancas.Fazer("ortografia", true), () => Mudancas.Fazer("ortografia", false), () => Reg.E(@"HKCU\SOFTWARE\Microsoft\TabletTip\1.7", "EnableSpellchecking", 0));
             novo("adesivos", "Desligar adesivos da área de trabalho", "Turn off desktop stickers", "Recurso escolar que enfeita o papel de parede.", "School feature that decorates the wallpaper.",
-                OptimizeHelper.DisableStickers, OptimizeHelper.EnableStickers, () => Reg.Ler(@"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Stickers", "EnableStickers") == null);
+                () => Mudancas.Fazer("adesivos", true), () => Mudancas.Fazer("adesivos", false), () => Reg.Ler(@"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Stickers", "EnableStickers") == null);
             novo("volumeClassico", "Controle de volume clássico", "Classic volume control", "Usa o controle de volume do Windows 7, se disponível.", "Uses the Windows 7 volume control, when available.",
-                OptimizeHelper.EnableLegacyVolumeSlider, OptimizeHelper.DisableLegacyVolumeSlider, () => Reg.E(@"HKLM\Software\Microsoft\Windows NT\CurrentVersion\MTCUVC", "EnableMtcUvc", 0));
+                () => Mudancas.Fazer("volumeClassico", true), () => Mudancas.Fazer("volumeClassico", false), () => Reg.E(@"HKLM\Software\Microsoft\Windows NT\CurrentVersion\MTCUVC", "EnableMtcUvc", 0));
 
             grupo(Aba.Windows11, "Store, OneDrive e Insider", "Store, OneDrive and Insider");
             novo("onedrive", "Desligar o OneDrive", "Turn off OneDrive", "Impede a sincronização. Seus arquivos não são apagados.", "Stops syncing. Your files are not deleted.",
-                OptimizeHelper.DisableOneDrive, OptimizeHelper.EnableOneDrive, () => Reg.E(PolWin + "OneDrive", "DisableFileSyncNGSC", 1)).Recomendado = true;
+                () => Mudancas.Fazer("onedrive", true), () => Mudancas.Fazer("onedrive", false), () => Reg.E(PolWin + "OneDrive", "DisableFileSyncNGSC", 1)).Recomendado = true;
             novo("storeAtualizacoes", "Não atualizar apps da Store sozinhos", "Do not auto-update Store apps", "Você atualiza pela própria Store quando quiser.", "You update from the Store whenever you want.",
-                OptimizeHelper.DisableStoreUpdates, OptimizeHelper.EnableStoreUpdates, () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\WindowsStore", "AutoDownload", 2));
+                () => Mudancas.Fazer("storeAtualizacoes", true), () => Mudancas.Fazer("storeAtualizacoes", false), () => Reg.E(@"HKLM\SOFTWARE\Policies\Microsoft\WindowsStore", "AutoDownload", 2));
             novo("insider", "Desligar o programa Insider", "Turn off the Insider program", "Para o serviço de versões de teste do Windows.", "Stops the Windows preview builds service.",
-                OptimizeHelper.DisableInsiderService, OptimizeHelper.EnableInsiderService, () => Servico.Desativado("wisvc"));
+                () => Mudancas.Fazer("insider", true), () => Mudancas.Fazer("insider", false), () => Servico.Desativado("wisvc"));
 
             // ---------------------------------------------------------------- Recursos (chave ligada = recurso ligado)
             grupo(Aba.Recursos, "Recursos do Windows", "Windows features");
@@ -263,35 +262,36 @@ namespace Altitude {
                 () => { Servico.Inicio("RasMan", 3); Servico.Inicio("SstpSvc", 3); }, () => { Servico.Inicio("SstpSvc", 4); Servico.Inicio("RasMan", 4); }, () => !Servico.Desativado("RasMan")).Reinicia = true;
             novo("recBloqueio", "Escolher a imagem da tela de bloqueio", "Choose the lock screen picture", "Desligado, fica a imagem da Altitude e as Configurações não deixam trocar.", "When off, the Altitude picture stays and Settings will not let you change it.",
                 Novidades.BloqueioLivre, Novidades.BloqueioAltitude, () => !Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP", "LockScreenImageStatus", 1));
-            novo("recFax", "Fax", "Fax", "Serviço de fax do Windows.", "Windows fax service.",
-                OptimizeHelper.EnableFaxService, OptimizeHelper.DisableFaxService, () => Servico.Existe("Fax") && !Servico.Desativado("Fax"));
+            // O Windows 11 não traz mais o serviço: só aparece em PC que o recebeu de outra versão.
+            if (Servico.Existe("Fax")) novo("recFax", "Fax", "Fax", "Serviço de fax do Windows.", "Windows fax service.",
+                () => Mudancas.Fazer("recFax", true), () => Mudancas.Fazer("recFax", false), () => Servico.Existe("Fax") && !Servico.Desativado("Fax"));
 
             // ---------------------------------------------------------------- Avançado
             grupo(Aba.Avancado, "Use só se souber o que faz", "Use only if you know what it does");
             novo("smartscreen", "Desligar o SmartScreen", "Turn off SmartScreen", "O Windows deixa de avisar sobre programas desconhecidos.", "Windows stops warning about unknown programs.",
-                OptimizeHelper.DisableSmartScreen, OptimizeHelper.EnableSmartScreen, () => Reg.E(PolWin + "System", "EnableSmartScreen", 0))
+                () => Mudancas.Fazer("smartscreen", true), () => Mudancas.Fazer("smartscreen", false), () => Reg.E(PolWin + "System", "EnableSmartScreen", 0))
                 .Com(a => { a.RiscoPt = "Arquivos perigosos baixados da internet vão abrir sem nenhum aviso."; a.RiscoEn = "Dangerous files from the internet will open with no warning."; });
             novo("smb1", "Desligar o SMBv1", "Turn off SMBv1", "Protocolo antigo e inseguro. Já vem desligado no Windows 11.", "Old, insecure protocol. Already off in Windows 11.",
                 Novidades.Smb1Desligar, Novidades.Smb1Ligar, Novidades.Smb1Desligado).Reinicia = true;
             novo("smb2", "Desligar o SMBv2", "Turn off SMBv2", "Desliga o compartilhamento de arquivos na rede.", "Turns off file sharing on the network.",
-                () => OptimizeHelper.DisableSMB("2"), () => OptimizeHelper.EnableSMB("2"), () => Servico.Desativado("mrxsmb20"))
+                () => Mudancas.Fazer("smb2", true), () => Mudancas.Fazer("smb2", false), () => Servico.Desativado("mrxsmb20"))
                 .Com(a => { a.Reinicia = true; a.RiscoPt = "Pastas compartilhadas, NAS e impressoras de rede deixam de funcionar."; a.RiscoEn = "Shared folders, NAS and network printers will stop working."; });
             novo("tpm", "Ignorar a exigência de TPM", "Skip the TPM requirement", "Permite atualizar o Windows em PC sem os requisitos.", "Lets you upgrade Windows on an unsupported PC.",
-                OptimizeHelper.DisableTPMCheck, OptimizeHelper.EnableTPMCheck, () => Reg.E(@"HKLM\SYSTEM\Setup\MoSetup", "AllowUpgradesWithUnsupportedTPMOrCPU", 1));
+                () => Mudancas.Fazer("tpm", true), () => Mudancas.Fazer("tpm", false), () => Reg.E(@"HKLM\SYSTEM\Setup\MoSetup", "AllowUpgradesWithUnsupportedTPMOrCPU", 1));
             novo("hpet", "Desligar o HPET", "Turn off HPET", "Muda o relógio usado pelo Windows. O resultado varia de um PC para outro.", "Changes the clock Windows uses. Results vary between PCs.",
-                Utilities.DisableHPET, Novidades.HpetPadrao, Novidades.HpetDesligado)
+                Novidades.HpetDesligar, Novidades.HpetPadrao, Novidades.HpetDesligado)
                 .Com(a => { a.Reinicia = true; a.RiscoPt = "Em alguns PCs isso piora o desempenho. Se notar travadas, desfaça."; a.RiscoEn = "On some PCs this lowers performance. If you notice stutter, undo it."; });
             novo("nucleos", "Manter todos os núcleos acordados", "Keep all cores awake", "Impede o Windows de estacionar núcleos do processador.", "Keeps Windows from parking processor cores.",
-                Utilities.UnlockAllCores, Novidades.NucleosPadrao, () => Reg.E(Novidades.ChaveNucleos, "ValueMax", 0)).Reinicia = true;
+                Novidades.NucleosAcordados, Novidades.NucleosPadrao, Novidades.NucleosEstao).Reinicia = true;
             novo("svchost", "Juntar processos do Windows", "Group Windows processes", "Menos processos svchost e um pouco menos de memória.", "Fewer svchost processes and slightly less memory.",
-                Novidades.SvchostJuntar, Utilities.EnableSvcHostProcessSplitting, () => { object v = Reg.Ler(@"HKLM\SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB"); return v is int && ((int)v > 380000 || (int)v < 0); })
+                Novidades.SvchostJuntar, Novidades.SvchostSeparar, Novidades.SvchostJunto)
                 .Com(a => { a.Reinicia = true; a.RiscoPt = "Se um serviço travar, outros do mesmo grupo param junto."; a.RiscoEn = "If one service crashes, others in its group stop too."; });
             novo("backupRegistro", "Cópia automática do registro", "Automatic registry backup", "O Windows volta a guardar uma cópia em System32\\config\\RegBack.", "Windows again keeps a copy in System32\\config\\RegBack.",
-                OptimizeHelper.EnablePeriodicRegistryBackup, OptimizeHelper.DisablePeriodicRegistryBackup, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Configuration Manager", "EnablePeriodicBackup", 1));
+                () => Mudancas.Fazer("backupRegistro", true), () => Mudancas.Fazer("backupRegistro", false), () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Configuration Manager", "EnablePeriodicBackup", 1));
             novo("loginDetalhado", "Mostrar detalhes ao ligar e desligar", "Show details at startup and shutdown", "Mostra o que o Windows está fazendo nessas telas.", "Shows what Windows is doing on those screens.",
-                Utilities.EnableLoginVerbose, Utilities.DisableLoginVerbose, () => Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "verbosestatus", 1));
+                () => Mudancas.Fazer("loginDetalhado", true), () => Mudancas.Fazer("loginDetalhado", false), () => Reg.E(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "verbosestatus", 1));
             novo("utc", "Usar hora UTC na placa-mãe", "Use UTC time on the motherboard", "Corrige a hora em PC com Windows e Linux.", "Fixes the clock on PCs with Windows and Linux.",
-                OptimizeHelper.EnableUTCTime, OptimizeHelper.DisableUTCTime, () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation", "RealTimeIsUniversal", 1)).Reinicia = true;
+                () => Mudancas.Fazer("utc", true), () => Mudancas.Fazer("utc", false), () => Reg.E(@"HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation", "RealTimeIsUniversal", 1)).Reinicia = true;
             return l;
         }
 

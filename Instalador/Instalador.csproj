@@ -34,8 +34,6 @@
     <Resource Include="..\Recursos\altitude.ico"><Link>altitude.ico</Link></Resource>
     <Resource Include="..\Recursos\Fontes\*.ttf"><Link>Fontes\%(Filename)%(Extension)</Link></Resource>
     <EmbeddedResource Include="..\bin\AltitudeOptimizer.exe"><LogicalName>AltitudeOptimizer.exe</LogicalName></EmbeddedResource>
-    <EmbeddedResource Include="..\LICENSE"><LogicalName>LICENSE</LogicalName></EmbeddedResource>
-    <EmbeddedResource Include="..\CREDITOS.md"><LogicalName>CREDITOS.md</LogicalName></EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

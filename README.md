@@ -15,19 +15,24 @@
 
 ## O que ele faz
 
-- **Perfil Altitude:** aplica os ajustes recomendados em um clique e desfaz do mesmo jeito.
-- **Desempenho:** plano de energia próprio, menos esperas, menos programas em segundo plano.
-- **Modo jogo:** prioriza o jogo aberto e devolve tudo ao normal quando ele fecha.
-- **Privacidade:** desliga telemetria, anúncios, Copilot e Recall.
+- **Início:** examina o PC e diz o que vale a pena resolver. Também limpa a memória em um clique.
+- **Perfis:** seis conjuntos prontos (Altitude, Jogos, Trabalho e estudo, Notebook, PC mais antigo e Privacidade). O programa indica o que combina com o seu PC, e você confere cada mudança antes de aplicar.
+- **Ajustes:** 80 mudanças, cada uma com explicação: para quem serve, quando evitar e como voltar atrás.
+- **Jogos:** prioriza o jogo aberto e devolve tudo ao normal quando ele fecha.
+- **Limpeza:** mostra quanto cada item ocupa antes de apagar. Pode rodar sozinha toda semana.
+- **Aplicativos:** instala 76 programas pela fonte oficial, atualiza os que você já tem e mostra o que abre com o Windows.
+- **Internet:** acha o DNS mais rápido, testa e conserta a conexão.
 - **Atualizações:** liga, desliga ou trava a versão do Windows. Também busca drivers.
-- **Aplicativos:** instala programas pela fonte oficial e remove apps que você não usa.
-- **Ferramentas:** inicialização, limpeza, DNS, hosts, registro, hardware, menu do botão direito e mais.
+- **Ferramentas:** peças do PC, programas abertos, conserto do Windows, menu do botão direito e mais.
+- **Histórico:** lista tudo o que foi mudado, com um botão para desfazer.
 
 Cada chave mostra como o Windows está de verdade, não o que você clicou por último.
 
-| Desempenho | Aplicativos |
+| Perfis | Aplicativos |
 |---|---|
-| ![Página Desempenho](docs/desempenho.png) | ![Página Aplicativos](docs/aplicativos.png) |
+| ![Tela Perfis](docs/perfis.png) | ![Tela Aplicativos](docs/aplicativos.png) |
+
+![Explicação de um ajuste](docs/ajustes.png)
 
 ## Como instalar
 
@@ -38,12 +43,16 @@ O instalador ainda não tem assinatura digital, então o Windows pode mostrar um
 
 Precisa do Windows 11 de 64 bits. Não precisa instalar mais nada.
 
-> Antes de aplicar o perfil, o programa cria um ponto de restauração. Com as atualizações automáticas desligadas, o Windows deixa de receber correções de segurança até você religar.
+> Antes de aplicar um perfil, o programa cria um ponto de restauração. Você pode desligar isso na própria tela. Com as atualizações automáticas desligadas, o Windows deixa de receber correções de segurança até você religar.
 
 ## Pela linha de comando
 
 ```
-AltitudeOptimizer.exe /perfil                     aplica os ajustes recomendados
+AltitudeOptimizer.exe /perfil                     aplica o perfil Altitude
+AltitudeOptimizer.exe /perfil=jogos               ou leve, notebook, antigo, privacidade
+AltitudeOptimizer.exe /memoria                    limpa a memória
+AltitudeOptimizer.exe /limpeza                    apaga sobras do Windows
+AltitudeOptimizer.exe /verificar                  examina o PC
 AltitudeOptimizer.exe /desfazer                   desfaz o último perfil
 AltitudeOptimizer.exe /atualizacoes=desligar      ou ligar
 AltitudeOptimizer.exe /config=arquivo.json        aplica ajustes salvos em Opções
@@ -62,8 +71,6 @@ powershell -ExecutionPolicy Bypass -File compilar.ps1
 
 O programa sai em `bin\AltitudeOptimizer.exe` e o instalador em `bin\setup\AltitudeOptimizer-Setup.exe`.
 
-## Créditos e licença
+## Direitos
 
-Este programa é um port do [Optimizer](https://github.com/hellzerg/optimizer), de hellzerg, com interface nova e funções a mais. Segue a mesma licença, [GNU GPL 3.0](LICENSE). Os detalhes estão em [CREDITOS.md](CREDITOS.md).
-
-Os nomes e ícones dos programas na página Aplicativos pertencem aos seus donos.
+© 2026 Altitude Dev. Os nomes e ícones dos programas na tela Aplicativos pertencem aos seus donos.

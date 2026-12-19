@@ -1,11 +1,10 @@
-// Altitude Optimizer. Parte de um port do Optimizer (hellzerg), GPL-3.0.
+// Altitude Optimizer. Uso sem janela, por parâmetros.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
-using Optimizer;
 
 namespace Altitude {
     /// <summary>
@@ -36,16 +35,21 @@ namespace Altitude {
             switch (comando)
             {
                 case "perfil":
-                    List<string> f = Perfil.Aplicar(n => Linha("ligando " + n));
+                    PerfilDeUso u = v.Length == 0 ? null : Perfis.Um(v); if (v.Length > 0 && u == null) return Invalido(comando + "=" + v);
+                    List<Ajuste> quais = u == null ? Catalogo.Perfil.ToList() : u.Ajustes;
+                    List<string> f = Perfil.Aplicar(quais, a => Linha("ligando " + a.Nome), null);
                     foreach (string n in f) Linha("FALHOU " + n);
-                    foreach (Ajuste a in Catalogo.Perfil.Where(x => !x.Ativo)) { Linha("NAO CONFIRMADO " + a.Id); if (!f.Contains(a.Nome)) f.Add(a.Nome); }
-                    Linha("perfil: " + Perfil.Ativos + " de " + Perfil.Total);
+                    foreach (Ajuste a in quais.Where(x => !x.Ativo)) { Linha("NAO CONFIRMADO " + a.Id); if (!f.Contains(a.Nome)) f.Add(a.Nome); }
+                    Linha("perfil: " + quais.Count(a => a.Ativo) + " de " + quais.Count);
                     return f.Count == 0 ? 0 : 1;
                 case "desfazer": Perfil.Desfazer(n => Linha("desfazendo " + n)); return 0;
                 case "atualizacoes":
                     if (v == "ligar" || v == "on") Atualizacoes.Ligar(); else if (v == "desligar" || v == "off") Atualizacoes.Desligar(); else return Invalido(comando);
                     Linha("atualizacoes ligadas: " + Atualizacoes.Ligadas); return 0;
                 case "config": return Importar(v);
+                case "memoria": Linha(Manutencao.LimparMemoria()); return 0;
+                case "limpeza": if (v != "semanal" || Limpeza.HoraDaSemanal) Linha(Limpeza.Rapida()); return 0;
+                case "verificar": foreach (Achado a in Diagnostico.Examinar()) Linha(a.Id + ": " + a.Titulo); return 0;
                 case "estado": foreach (Ajuste a in Catalogo.Todos) Linha(a.Id + "=" + a.Ativo); return 0;
                 case "restart":
                     if (v == "safemode") ReiniciarEm(true); else if (v == "normal") ReiniciarEm(false); else return Invalido(comando);
@@ -53,11 +57,13 @@ namespace Altitude {
                 case "disablehpet": Catalogo.Um("hpet").Ligar(); return 0;
                 case "enablehpet": Catalogo.Um("hpet").Desligar(); return 0;
                 case "svchostsplit": case "disablesvchostsplit": Novidades.SvchostJuntar(); return 0;
-                case "resetsvchostsplit": Utilities.EnableSvcHostProcessSplitting(); return 0;
+                case "resetsvchostsplit": Novidades.SvchostSeparar(); return 0;
                 case "repair": File.Delete(Path.Combine(Pastas.Dados, "preferencias.json")); return 0;
-                case "version": Linha("Altitude Optimizer " + Program.GetCurrentVersionTostring()); return 0;
+                case "dono": { int r = Menus.AssumirDono(v); Linha("dono " + v + ": " + r); return r == 0 ? 0 : 1; }
+                case "version": Linha("Altitude Optimizer " + Versao.Atual); return 0;
 #if TESTE
                 case "testar": return Testar();
+                case "funcoes": return Testes.Rodar(v == "tudo", Linha);
 #endif
                 default: return Invalido(comando);
             }
@@ -91,7 +97,7 @@ namespace Altitude {
                 {
                     Ajuste a = Catalogo.Um(k.Key); if (a == null || !(k.Value is bool)) { Linha("ignorado: " + k.Key); continue; }
                     bool quer = (bool)k.Value; if (a.Ativo == quer) continue;
-                    try { if (quer) a.Ligar(); else a.Desligar(); Linha(a.Id + "=" + quer); }
+                    try { if (quer) a.Ligar(); else a.Desligar(); Historico.Ajuste(a, !quer, quer); Linha(a.Id + "=" + quer); }
                     catch (Exception ex) { falhas++; Linha("FALHOU " + a.Id + ": " + ex.Message); }
                 }
             if (m.TryGetValue("atualizacoes", out o) && o is bool && (bool)o != Atualizacoes.Ligadas) { if ((bool)o) Atualizacoes.Ligar(); else Atualizacoes.Desligar(); }

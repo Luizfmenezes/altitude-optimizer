@@ -1,4 +1,4 @@
-// Altitude Optimizer. Parte de um port do Optimizer (hellzerg), GPL-3.0.
+// Altitude Optimizer. Idioma, preferências, registro, serviços e processos.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -11,7 +11,6 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
-using Optimizer;
 
 namespace Altitude {
     /// <summary>Português é o idioma principal; inglês é opcional.</summary>
@@ -39,6 +38,14 @@ namespace Altitude {
         /// <summary>Ajustes que o último "Aplicar perfil" ligou, para o botão Desfazer.</summary>
         public List<string> ultimoPerfil = new List<string>();
         public string ultimoPerfilData = "";
+        /// <summary>Animações da interface do programa.</summary>
+        public bool animacoes = true;
+        /// <summary>Criar um ponto de restauração antes de aplicar um perfil.</summary>
+        public bool pontoAntesDoPerfil = true;
+        public bool limpezaSemanal = false;
+        public string ultimaLimpeza = "";
+        /// <summary>Avisos da verificação que o usuário escolheu não ver mais.</summary>
+        public List<string> ignorados = new List<string>();
 
         static Preferencias _atual;
         static string Arquivo { get { return Path.Combine(Pastas.Dados, "preferencias.json"); } }
@@ -47,14 +54,14 @@ namespace Altitude {
         static Preferencias Ler()
         {
             try { if (File.Exists(Arquivo)) return new JavaScriptSerializer().Deserialize<Preferencias>(File.ReadAllText(Arquivo, Encoding.UTF8)) ?? new Preferencias(); }
-            catch (Exception ex) { Logger.LogError("Preferencias.Ler", ex.Message, ex.StackTrace); }
+            catch (Exception ex) { Log.Erro("Preferencias.Ler", ex.Message, ex.StackTrace); }
             return new Preferencias();
         }
 
         public static void Salvar()
         {
             try { File.WriteAllText(Arquivo, new JavaScriptSerializer().Serialize(Atual), new UTF8Encoding(false)); }
-            catch (Exception ex) { Logger.LogError("Preferencias.Salvar", ex.Message, ex.StackTrace); }
+            catch (Exception ex) { Log.Erro("Preferencias.Salvar", ex.Message, ex.StackTrace); }
         }
     }
 
@@ -76,13 +83,26 @@ namespace Altitude {
             s.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.ReadAndExecute, h, PropagationFlags.None, AccessControlType.Allow));
             s.SetOwner(admins);
             if (!Directory.Exists(Dados)) Directory.CreateDirectory(Dados, s);
-            else new DirectoryInfo(Dados).SetAccessControl(s);
-            CoreHelper.Deploy();
+            else { new DirectoryInfo(Dados).SetAccessControl(s); Migrar(); }
+        }
+
+        /// <summary>Guarda o que vale da versão 1.0 e apaga as pastas que só ela usava.</summary>
+        static void Migrar()
+        {
+            try
+            {
+                string velha = Path.Combine(Dados, "StartupBackup", "inicializacao.json"), nova = Path.Combine(Dados, "inicializacao.json"); if (File.Exists(velha) && !File.Exists(nova)) File.Move(velha, nova);
+                foreach (string p in new[] { "StartupBackup", "ReadyMadeMenus", "Required", "ExtractedIcons", "FavIcons" }) { string d = Path.Combine(Dados, p); if (Directory.Exists(d)) Directory.Delete(d, true); }
+            }
+            catch (Exception ex) { Log.Erro("Pastas.Migrar", ex.Message, ex.StackTrace); }
         }
     }
 
     public static class Sistema {
         public static bool Administrador { get { return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); } }
+
+        /// <summary>Programas de console escrevem na página de código antiga do DOS, não na do Windows.</summary>
+        static readonly Encoding Console = Encoding.GetEncoding(CultureInfo.InstalledUICulture.TextInfo.OEMCodePage);
 
         /// <summary>Roda um programa sem janela e devolve o código de saída e o texto.</summary>
         public static int Rodar(string programa, string argumentos, out string saida, int segundos = 120, Encoding codificacao = null, Action<string> linha = null)
@@ -91,7 +111,7 @@ namespace Altitude {
             ProcessStartInfo i = new ProcessStartInfo(programa, argumentos)
             {
                 CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = codificacao ?? Encoding.Default, StandardErrorEncoding = codificacao ?? Encoding.Default
+                StandardOutputEncoding = codificacao ?? Console, StandardErrorEncoding = codificacao ?? Console
             };
             using (Process p = new Process { StartInfo = i })
             {
@@ -112,10 +132,19 @@ namespace Altitude {
 
         public static int Rodar(string programa, string argumentos) { string s; return Rodar(programa, argumentos, out s); }
 
+        /// <summary>Tarefa que abre o programa, elevado, quando o usuário entra no Windows. Sem argumentos, apaga a tarefa.</summary>
+        public static void TarefaAoEntrar(string nome, string argumentos, string atraso = null)
+        {
+            string exe = System.Reflection.Assembly.GetExecutingAssembly().Location, s;
+            if (argumentos == null) { Rodar("schtasks.exe", "/delete /f /tn \"" + nome + "\"", out s); return; }
+            int r = Rodar("schtasks.exe", "/create /f /rl highest /sc onlogon /ru \"" + Environment.UserDomainName + "\\" + Environment.UserName + "\" /it /tn \"" + nome + "\"" + (atraso == null ? "" : " /delay " + atraso) + " /tr \"\\\"" + exe + "\\\" " + argumentos + "\"", out s);
+            if (r != 0) throw new InvalidOperationException(s.Trim());
+        }
+
         public static void Abrir(string alvo, string argumentos = "")
         {
             try { Process.Start(new ProcessStartInfo(alvo, argumentos) { UseShellExecute = true }); }
-            catch (Exception ex) { Logger.LogError("Sistema.Abrir", ex.Message, ex.StackTrace); Avisos.Mostrar(ex.Message, true); }
+            catch (Exception ex) { Log.Erro("Sistema.Abrir", ex.Message, ex.StackTrace); Avisos.Mostrar(ex.Message, true); }
         }
 
         public static bool TemBateria
@@ -132,10 +161,6 @@ namespace Altitude {
             }
         }
 
-        public static string LerRecurso(string nome)
-        {
-            using (StreamReader r = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(nome))) return r.ReadToEnd();
-        }
     }
 
     /// <summary>Acesso curto ao registro de 64 bits. Caminhos no formato HKLM\Chave.</summary>
@@ -196,18 +221,45 @@ namespace Altitude {
         public static bool Existe(string nome) { return Reg.Existe(Chave + nome); }
         public static bool Desativado(string nome) { return Reg.E(Chave + nome, "Start", 4); }
 
+        static System.ServiceProcess.ServiceController Abrir(string nome) { return new System.ServiceProcess.ServiceController(nome); }
+
+        public static void Parar(string nome)
+        {
+            if (!Existe(nome)) return;
+            try
+            {
+                using (var s = Abrir(nome))
+                {
+                    if (s.Status == System.ServiceProcess.ServiceControllerStatus.Stopped || !s.CanStop) return;
+                    s.Stop(); s.WaitForStatus(System.ServiceProcess.ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15));
+                }
+            }
+            catch (Exception ex) { Log.Erro("Servico.Parar", nome + ": " + ex.Message, null); }
+        }
+
+        public static void Iniciar(string nome)
+        {
+            if (!Existe(nome)) return;
+            try
+            {
+                using (var s = Abrir(nome))
+                {
+                    if (s.Status == System.ServiceProcess.ServiceControllerStatus.Running) return;
+                    s.Start(); s.WaitForStatus(System.ServiceProcess.ServiceControllerStatus.Running, TimeSpan.FromSeconds(15));
+                }
+            }
+            catch (Exception ex) { Log.Erro("Servico.Iniciar", nome + ": " + ex.Message, null); }
+        }
+
         /// <summary>Muda o modo de início: 1 sistema, 2 automático, 3 manual, 4 desativado.</summary>
         public static void Inicio(string nome, int modo, bool iniciar = false)
         {
             if (!Existe(nome)) return;
-            if (modo == 4) Utilities.StopService(nome);
+            if (modo == 4) Parar(nome);
             Reg.Gravar(Chave + nome, "Start", modo);
-            if (iniciar && modo != 4)
-            {
-                // O gerenciador de serviços só enxerga o novo modo depois do sc config.
-                Sistema.Rodar("sc.exe", "config " + nome + " start= " + (modo == 2 ? "auto" : "demand"));
-                Utilities.StartService(nome);
-            }
+            // O gerenciador de serviços só enxerga o novo modo sem reiniciar depois do sc config.
+            if (modo > 1) Sistema.Rodar("sc.exe", "config " + nome + " start= " + (modo == 2 ? "auto" : modo == 3 ? "demand" : "disabled"));
+            if (iniciar && modo != 4) Iniciar(nome);
         }
     }
 }

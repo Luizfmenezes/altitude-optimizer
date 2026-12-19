@@ -1,7 +1,7 @@
 <Window x:Class="Altitude.Janela"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Altitude Optimizer" Width="1120" Height="760" MinWidth="900" MinHeight="600"
+        Title="Altitude Optimizer" Width="1180" Height="800" MinWidth="940" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Tinta}" Foreground="{StaticResource Gelo}"
         FontFamily="{StaticResource FonteTexto}" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
         Icon="pack://application:,,,/AltitudeOptimizer;component/Recursos/altitude.ico">
@@ -25,16 +25,21 @@
       <Grid Grid.Row="1">
         <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
         <DockPanel Margin="12,4,12,12">
-          <TextBox x:Name="Busca" DockPanel.Dock="Top" Margin="0,0,0,10"/>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="Menu"/></ScrollViewer>
+          <TextBox x:Name="Busca" DockPanel.Dock="Top" Margin="0,0,0,12"/>
+          <Grid x:Name="Trilha">
+            <Border x:Name="Marcador" Background="{StaticResource Vermelho}" CornerRadius="8" VerticalAlignment="Top" Visibility="Hidden"><Border.RenderTransform><TranslateTransform x:Name="MarcadorY"/></Border.RenderTransform></Border>
+            <StackPanel x:Name="Menu" VerticalAlignment="Top"/>
+            <StackPanel x:Name="MenuFim" VerticalAlignment="Bottom"/>
+          </Grid>
         </DockPanel>
-        <Border Grid.Column="1" Background="#20181A" CornerRadius="12,0,0,0"><ContentControl x:Name="Conteudo" Focusable="False"/></Border>
+        <Border Grid.Column="1" Background="{StaticResource Fundo}" CornerRadius="12,0,0,0" ClipToBounds="True"><ContentControl x:Name="Conteudo" Focusable="False"/></Border>
       </Grid>
 
-      <Border x:Name="Aviso" Grid.Row="2" Background="{StaticResource PainelAlto}" Padding="20,10" Visibility="Collapsed">
-        <DockPanel>
+      <Border x:Name="Aviso" Grid.Row="2" Background="{StaticResource PainelAlto}" Visibility="Collapsed">
+        <DockPanel Margin="20,10">
           <Button x:Name="AvisoFechar" DockPanel.Dock="Right" Style="{StaticResource Discreto}"/>
           <Button x:Name="AvisoBotao" DockPanel.Dock="Right" Style="{StaticResource Principal}" Margin="12,0,4,0" Visibility="Collapsed"/>
+          <TextBlock x:Name="AvisoIcone" FontFamily="{StaticResource FonteIcone}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"/>
           <TextBlock x:Name="AvisoTexto" Style="{StaticResource Texto}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
       </Border>

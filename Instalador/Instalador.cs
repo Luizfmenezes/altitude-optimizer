@@ -1,4 +1,4 @@
-// Instalador do Altitude Optimizer. GPL-3.0.
+// Instalador do Altitude Optimizer.
 // AltitudeOptimizer-Setup.exe             abre a janela
 // AltitudeOptimizer-Setup.exe /S          instala sem janela
 // Desinstalar.exe /desinstalar [/S]       remove
@@ -20,9 +20,9 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Instalador do Altitude Optimizer")]
 [assembly: AssemblyProduct("Altitude Optimizer")]
 [assembly: AssemblyCompany("Altitude Dev")]
-[assembly: AssemblyCopyright("Licença GNU GPL 3.0")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyCopyright("© 2026 Altitude Dev")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace AltitudeInstalador {
     public static class Instalacao {
@@ -40,14 +40,16 @@ namespace AltitudeInstalador {
             if (Environment.OSVersion.Version.Build < 22000) throw new InvalidOperationException("O Altitude Optimizer funciona só no Windows 11.");
             Fechar();
             Directory.CreateDirectory(Pasta);
-            foreach (string a in new[] { "AltitudeOptimizer.exe", "LICENSE", "CREDITOS.md" }) Extrair(a, Path.Combine(Pasta, a));
+            Extrair("AltitudeOptimizer.exe", Path.Combine(Pasta, "AltitudeOptimizer.exe"));
+            // Arquivos que só a versão 1.0 usava.
+            foreach (string a in new[] { "LICENSE", "CREDITOS.md" }) { string f = Path.Combine(Pasta, a); if (File.Exists(f)) File.Delete(f); }
             string remover = Path.Combine(Pasta, "Desinstalar.exe"), eu = Assembly.GetExecutingAssembly().Location;
             if (!string.Equals(eu, remover, StringComparison.OrdinalIgnoreCase)) File.Copy(eu, remover, true);
             Atalho(Menu);
             if (atalhoNaMesa) Atalho(Mesa);
             using (RegistryKey b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (RegistryKey k = b.CreateSubKey(Chave))
             {
-                k.SetValue("DisplayName", Nome); k.SetValue("DisplayVersion", "1.0"); k.SetValue("Publisher", "Altitude Dev");
+                k.SetValue("DisplayName", Nome); k.SetValue("DisplayVersion", "2.0"); k.SetValue("Publisher", "Altitude Dev");
                 k.SetValue("DisplayIcon", Programa); k.SetValue("InstallLocation", Pasta); k.SetValue("URLInfoAbout", "https://altitude.dev");
                 k.SetValue("UninstallString", "\"" + remover + "\" /desinstalar"); k.SetValue("QuietUninstallString", "\"" + remover + "\" /desinstalar /S");
                 k.SetValue("EstimatedSize", (int)(Directory.GetFiles(Pasta).Sum(f => new FileInfo(f).Length) / 1024), RegistryValueKind.DWord);
@@ -60,6 +62,7 @@ namespace AltitudeInstalador {
             Fechar();
             foreach (string l in new[] { Menu, Mesa }) if (File.Exists(l)) File.Delete(l);
             Rodar("schtasks.exe", "/delete /f /tn \"" + Nome + "\"");
+            Rodar("schtasks.exe", "/delete /f /tn \"" + Nome + " Limpeza\"");
             string dados = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Nome);
             if (Directory.Exists(dados)) Directory.Delete(dados, true);
             using (RegistryKey b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) b.DeleteSubKeyTree(Chave, false);
@@ -129,7 +132,7 @@ namespace AltitudeInstalador {
             Content = new Border { Background = Tinta, CornerRadius = new CornerRadius(14), Child = d };
             if (remover) Inicio("Remover o Altitude Optimizer?", "O programa sai do PC. Os ajustes já feitos no Windows continuam como estão. Para desfazê-los, use o programa antes de remover.", "Remover", true);
             else if (Instalacao.Instalado) Inicio("Atualizar o Altitude Optimizer", "Já existe uma versão neste PC. Suas preferências são mantidas.", "Atualizar", false);
-            else Inicio("Ajustes para o seu Windows 11", "Desempenho, privacidade e limpeza em um só lugar. Software livre, licença GNU GPL 3.0.", "Instalar", false);
+            else Inicio("Ajustes para o seu Windows 11", "Desempenho, privacidade e limpeza em um só lugar.", "Instalar", false);
         }
 
         void Inicio(string t, string s, string acao, bool remover)

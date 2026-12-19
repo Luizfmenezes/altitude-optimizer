@@ -1,4 +1,4 @@
-// Altitude Optimizer. Funções que não existem no Optimizer original, ou que corrigem as dele. GPL-3.0.
+// Altitude Optimizer. Ajustes próprios, atualizações do Windows e ponto de restauração.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,13 +6,11 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
-using Optimizer;
 
 namespace Altitude {
     public static class Novidades {
         public const string PerfilMidia = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
         public const string PlanoAltitude = "a1717de0-0511-4a17-8de0-a1717de00511";
-        public const string ChaveNucleos = @"HKLM\SYSTEM\ControlSet001\Control\Power\PowerSettings\54533251-82be-4824-96c1-47b60b740d00\0cc5b647-c1df-4637-891a-dec35c318583";
         const string Adv = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
         const string Desk = @"HKCU\Control Panel\Desktop";
         const string Dma = @"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard";
@@ -25,28 +23,23 @@ namespace Altitude {
 
         // ---------------------------------------------------------------- Desempenho
 
+        const string Controle = @"HKLM\SYSTEM\CurrentControlSet\Control";
+        public const string Servidor = @"HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters";
+
+        /// <summary>Menos espera por programa travado e mais processador para o que está na tela.</summary>
         public static void DesempenhoLigar()
         {
-            OptimizeHelper.EnablePerformanceTweaks();
-            // O original espera só 1 segundo antes de encerrar um programa, o que pode perder trabalho não salvo.
-            Reg.Gravar(Desk, "HungAppTimeout", "4000");
-            Reg.Gravar(Desk, "WaitToKillAppTimeout", "5000");
+            // Quatro e cinco segundos: rápido, mas ainda dá tempo de um programa salvar ao fechar.
+            Reg.Gravar(Desk, "HungAppTimeout", "4000"); Reg.Gravar(Desk, "WaitToKillAppTimeout", "5000"); Reg.Gravar(Controle, "WaitToKillServiceTimeout", "2000");
             // O Windows arredonda valores abaixo de 10; 10 é o menor que funciona.
             Reg.Gravar(PerfilMidia, "SystemResponsiveness", 10);
-            // Mostrar arquivos ocultos não tem relação com desempenho.
-            Reg.Gravar(Adv, "Hidden", 2);
         }
 
         public static void DesempenhoDesligar()
         {
-            bool telemetria = Servico.Desativado("DiagTrack"), push = Servico.Desativado("dmwappushservice");
-            bool jogos = Reg.E(PerfilMidia + @"\Tasks\Games", "Scheduling Category", "High");
-            OptimizeHelper.DisablePerformanceTweaks();
-            // O original religava a telemetria ao reverter.
-            if (telemetria) Servico.Inicio("DiagTrack", 4);
-            if (push) Servico.Inicio("dmwappushservice", 4);
-            Reg.Gravar(PerfilMidia, "SystemResponsiveness", jogos ? 10 : 20);
-            Reg.Gravar(@"HKLM\SYSTEM\CurrentControlSet\Control", "WaitToKillServiceTimeout", "5000");
+            Reg.Apagar(Desk, "HungAppTimeout"); Reg.Apagar(Desk, "WaitToKillAppTimeout"); Reg.Gravar(Controle, "WaitToKillServiceTimeout", "5000");
+            // O ajuste de jogos usa o mesmo valor: se ele estiver ligado, fica.
+            if (!Reg.E(PerfilMidia + @"\Tasks\Games", "Scheduling Category", "High")) Reg.Gravar(PerfilMidia, "SystemResponsiveness", 20);
         }
 
         public static void EfeitosLigar()
@@ -101,7 +94,7 @@ namespace Altitude {
 
         public static void VbsDesligada()
         {
-            OptimizeHelper.DisableVirtualizationBasedSecurity();
+            Reg.Gravar(Dma, "EnableVirtualizationBasedSecurity", 0);
             Reg.Gravar(Dma + @"\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0);
         }
 
@@ -163,63 +156,35 @@ namespace Altitude {
         public static void MouseLigar() { Mouse(0, 0, 0); }
         public static void MouseDesligar() { Mouse(6, 10, 1); }
 
-        public static void XboxLigar()
-        {
-            OptimizeHelper.EnableXboxLive();
-            // O padrão do Windows é manual; o original deixava automático.
-            foreach (string s in new[] { "XboxNetApiSvc", "XblAuthManager", "XblGameSave", "XboxGipSvc" }) Servico.Inicio(s, 3);
-            foreach (string s in new[] { "xbgm" }) if (Reg.Ler(@"HKLM\SYSTEM\CurrentControlSet\Services\" + s, "ImagePath") == null) Reg.ApagarChave(@"HKLM\SYSTEM\CurrentControlSet\Services\" + s);
-        }
-
         // ---------------------------------------------------------------- Privacidade
 
         public static bool TarefasTelemetriaDesligadas()
         {
-            return TarefaDesligada(@"Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser")
-                && TarefaDesligada(@"Microsoft\Windows\Customer Experience Improvement Program\Consolidator");
+            return Tarefas.Desligada(@"Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser") && Tarefas.Desligada(@"Microsoft\Windows\Customer Experience Improvement Program\Consolidator");
         }
 
-        public static bool OfficeTelemetriaDesligada() { return false; }
-
-        static bool TarefaDesligada(string caminho)
-        {
-            try
-            {
-                Type t = Type.GetTypeFromProgID("Schedule.Service");
-                dynamic s = Activator.CreateInstance(t); s.Connect();
-                int i = caminho.LastIndexOf('\\');
-                return !(bool)s.GetFolder("\\" + caminho.Substring(0, i)).GetTask(caminho.Substring(i + 1)).Enabled;
-            }
-            catch { return true; } // A tarefa não existe nesta versão do Windows.
-        }
+        static readonly string[] Copilot = { PolWin + "WindowsCopilot", @"HKCU\Software\Policies\Microsoft\Windows\WindowsCopilot" };
+        static readonly string[] Recall = { "DisableAIDataAnalysis", "DisableClickToDo", "TurnOffSavingSnapshots" };
 
         public static void IaDesligar()
         {
-            OptimizeHelper.DisableCoPilotAI();
-            Reg.Gravar(PolWin + "WindowsAI", "AllowRecallEnablement", 0);
-            Reg.Gravar(PolWin + "WindowsAI", "DisableClickToDo", 1);
+            foreach (string c in Copilot) Reg.Gravar(c, "TurnOffWindowsCopilot", 1);
+            foreach (string n in Recall) Reg.Gravar(PolWin + "WindowsAI", n, 1);
+            Reg.Gravar(PolWin + "WindowsAI", "AllowRecallEnablement", 0); Reg.Gravar(Adv, "ShowCopilotButton", 0);
         }
 
         public static void IaLigar()
         {
-            OptimizeHelper.EnableCoPilotAI();
-            Reg.Apagar(PolWin + "WindowsAI", "AllowRecallEnablement");
-            Reg.Apagar(PolWin + "WindowsAI", "DisableClickToDo");
+            foreach (string c in Copilot) Reg.Apagar(c, "TurnOffWindowsCopilot");
+            foreach (string n in Recall) Reg.Apagar(PolWin + "WindowsAI", n);
+            Reg.Apagar(PolWin + "WindowsAI", "AllowRecallEnablement"); Reg.Gravar(Adv, "ShowCopilotButton", 1);
         }
 
-        public static void WidgetsDesligar()
-        {
-            OptimizeHelper.DisableNewsInterests();
-            // O Windows protege este valor em algumas versões; a política acima já basta.
-            try { OptimizeHelper.DisableWidgets(); } catch (UnauthorizedAccessException) { }
-        }
-
-        public static void WidgetsLigar()
-        {
-            OptimizeHelper.EnableNewsInterests();
-            Reg.Apagar(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests");
-            try { OptimizeHelper.EnableWidgets(); } catch (UnauthorizedAccessException) { }
-        }
+        const string Dsh = @"HKLM\SOFTWARE\Policies\Microsoft\Dsh";
+        // O Windows protege o TaskbarDa em algumas versões; a política já basta.
+        static void BotaoWidgets(int v) { try { Reg.Gravar(Adv, "TaskbarDa", v); } catch (UnauthorizedAccessException) { } }
+        public static void WidgetsDesligar() { Reg.Gravar(Dsh, "AllowNewsAndInterests", 0); BotaoWidgets(0); }
+        public static void WidgetsLigar() { Reg.Apagar(Dsh, "AllowNewsAndInterests"); BotaoWidgets(1); }
 
         // ---------------------------------------------------------------- Recursos e avançado
 
@@ -263,7 +228,7 @@ namespace Altitude {
 
         public static void Smb1Desligar()
         {
-            _smb1Pedido = false; OptimizeHelper.DisableSMB("1");
+            _smb1Pedido = false; Mudancas.Fazer("smb1", true);
             Sistema.Rodar("dism.exe", "/online /disable-feature /featurename:SMB1Protocol /norestart");
         }
 
@@ -271,7 +236,7 @@ namespace Altitude {
         {
             string s; int r = Sistema.Rodar("dism.exe", "/online /enable-feature /featurename:SMB1Protocol /all /norestart", out s, 600);
             if (r != 0 && r != 3010) throw new InvalidOperationException(Idioma.T("O Windows não instalou o SMBv1 (código ", "Windows did not install SMBv1 (code ") + r + ").");
-            if (Servico.Existe("mrxsmb10")) OptimizeHelper.EnableSMB("1");
+            Mudancas.Fazer("smb1", false);
             _smb1Pedido = true;
         }
 
@@ -281,18 +246,43 @@ namespace Altitude {
             return Regex.IsMatch(s, @"disabledynamictick\s+(Yes|Sim)", RegexOptions.IgnoreCase);
         }
 
+        public static void HpetDesligar()
+        {
+            Sistema.Rodar("bcdedit.exe", "/deletevalue useplatformclock");
+            string s; if (Sistema.Rodar("bcdedit.exe", "/set disabledynamictick yes", out s) != 0) throw new InvalidOperationException(s.Trim());
+        }
+
         public static void HpetPadrao()
         {
-            // O original forçava o HPET ao reverter. O padrão do Windows é não ter nenhum dos dois valores.
+            // O padrão do Windows é não ter nenhum dos dois valores.
             Sistema.Rodar("bcdedit.exe", "/deletevalue useplatformclock");
             Sistema.Rodar("bcdedit.exe", "/deletevalue disabledynamictick");
         }
 
-        public static void NucleosPadrao()
+        // Porcentagem mínima de núcleos que o plano de energia mantém acordados, na tomada.
+        const string GrupoCpu = "54533251-82be-4824-96c1-47b60b740d00", MinimoNucleos = "0cc5b647-c1df-4637-891a-dec35c318583", Guardado = @"HKLM\SOFTWARE\Altitude Optimizer";
+        static int? Nucleos { get { string s; Sistema.Rodar("powercfg.exe", "/query scheme_current " + GrupoCpu + " " + MinimoNucleos, out s, 15); MatchCollection m = Regex.Matches(s, @"0x([0-9a-fA-F]{8})"); return m.Count < 2 ? (int?)null : Convert.ToInt32(m[m.Count - 2].Groups[1].Value, 16); } }
+        static void Nucleos1(int v)
         {
-            Reg.Gravar(ChaveNucleos, "ValueMax", 100);
-            Reg.Gravar(ChaveNucleos, "ValueMin", 0);
+            string s; if (Sistema.Rodar("powercfg.exe", "/setacvalueindex scheme_current " + GrupoCpu + " " + MinimoNucleos + " " + v, out s) != 0 || Sistema.Rodar("powercfg.exe", "/setactive scheme_current") != 0) throw new InvalidOperationException("powercfg " + s.Trim());
         }
+
+        public static bool NucleosEstao() { return Nucleos == 100 && Reg.Ler(Guardado, "NucleosAntes") != null; }
+
+        public static void NucleosAcordados()
+        {
+            // A opção vem escondida; sem mostrar, o powercfg não deixa ler.
+            Sistema.Rodar("powercfg.exe", "/attributes " + GrupoCpu + " " + MinimoNucleos + " -ATTRIB_HIDE");
+            int? antes = Nucleos; Nucleos1(100); if (Reg.Ler(Guardado, "NucleosAntes") == null) Reg.Gravar(Guardado, "NucleosAntes", antes ?? 10);
+        }
+
+        public static void NucleosPadrao() { object v = Reg.Ler(Guardado, "NucleosAntes"); Nucleos1(v is int ? (int)v : 10); Reg.Apagar(Guardado, "NucleosAntes"); }
+
+        /// <summary>Juntos quando o limite passa da memória do PC.</summary>
+        public static bool SvchostJunto() { object v = Reg.Ler(@"HKLM\SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB"); return v is int && (uint)(int)v > ModoJogo.MemoriaTotalGB * 1048576; }
+
+        /// <summary>3,5 GB: o valor de fábrica do Windows 11, que dá um processo a cada serviço.</summary>
+        public static void SvchostSeparar() { Reg.Gravar(@"HKLM\SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB", 0x380000); }
 
         public static void SvchostJuntar()
         {
@@ -346,7 +336,7 @@ namespace Altitude {
             else foreach (string v in new[] { "TargetReleaseVersion", "ProductVersion", "TargetReleaseVersionInfo" }) Reg.Apagar(Wu, v);
         }
 
-        static void Aplicar() { Utilities.StopService("wuauserv"); }
+        static void Aplicar() { Servico.Parar("wuauserv"); }
 
         public sealed class Item {
             public string Titulo; public bool Driver; public decimal Tamanho; public object Objeto;
@@ -387,42 +377,6 @@ namespace Altitude {
         }
     }
 
-    /// <summary>Aplica e desfaz o conjunto recomendado.</summary>
-    public static class Perfil {
-        public static int Total { get { return Catalogo.Perfil.Count(); } }
-        public static int Ativos { get { return Catalogo.Perfil.Count(a => a.Ativo); } }
-
-        public static List<string> Aplicar(Action<string> andamento)
-        {
-            List<string> falhas = new List<string>(), ligados = new List<string>();
-            foreach (Ajuste a in Catalogo.Perfil)
-            {
-                if (a.Ativo) continue;
-                if (andamento != null) andamento(a.Nome);
-                try { a.Ligar(); ligados.Add(a.Id); }
-                catch (Exception ex) { falhas.Add(a.Nome); Logger.LogError("Perfil." + a.Id, ex.Message, ex.StackTrace); }
-            }
-            if (ligados.Count > 0)
-            {
-                Preferencias.Atual.ultimoPerfil = ligados;
-                Preferencias.Atual.ultimoPerfilData = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-                Preferencias.Salvar();
-            }
-            return falhas;
-        }
-
-        public static void Desfazer(Action<string> andamento)
-        {
-            foreach (string id in Preferencias.Atual.ultimoPerfil.ToList())
-            {
-                Ajuste a = Catalogo.Um(id); if (a == null) continue;
-                if (andamento != null) andamento(a.Nome);
-                try { a.Desligar(); } catch (Exception ex) { Logger.LogError("Perfil.Desfazer." + id, ex.Message, ex.StackTrace); }
-            }
-            Preferencias.Atual.ultimoPerfil.Clear(); Preferencias.Salvar();
-        }
-    }
-
     public static class PontoRestauracao {
         public static bool Criar(string nome)
         {
@@ -439,7 +393,7 @@ namespace Altitude {
                     return Convert.ToInt32(c.InvokeMethod("CreateRestorePoint", p, null)["ReturnValue"]) == 0;
                 }
             }
-            catch (Exception ex) { Logger.LogError("PontoRestauracao.Criar", ex.Message, ex.StackTrace); return false; }
+            catch (Exception ex) { Log.Erro("PontoRestauracao.Criar", ex.Message, ex.StackTrace); return false; }
         }
     }
 }

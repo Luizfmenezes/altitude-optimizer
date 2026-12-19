@@ -1,4 +1,4 @@
-// Altitude Optimizer. Port do Optimizer (hellzerg), GPL-3.0.
+// Altitude Optimizer. Início do programa e ícone ao lado do relógio.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,16 +7,15 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
-using Optimizer;
 using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Altitude Optimizer")]
 [assembly: AssemblyProduct("Altitude Optimizer")]
 [assembly: AssemblyCompany("Altitude Dev")]
 [assembly: AssemblyDescription("Ajustes de desempenho e privacidade para o Windows 11")]
-[assembly: AssemblyCopyright("Port do Optimizer, de hellzerg. Licença GNU GPL 3.0.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyCopyright("© 2026 Altitude Dev")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace Altitude {
     public partial class App : Application {
@@ -38,11 +37,11 @@ namespace Altitude {
                 MessageBox.Show("O Altitude Optimizer funciona só no Windows 11.\nAltitude Optimizer only runs on Windows 11.", "Altitude Optimizer");
                 Shutdown(2); return;
             }
-            Utilities.GetOS();
             Pastas.Preparar();
             Idioma.Ingles = Preferencias.Atual.idioma == "en";
 
 #if TESTE
+            if (e.Args.Length > 0 && e.Args[0].StartsWith("/cliques=")) { Cliques(e.Args[0].Substring(9)); return; }
             if (e.Args.Length > 0 && e.Args[0].StartsWith("/telas=")) { Telas(e.Args[0].Substring(7)); return; }
 #endif
             int? codigo = LinhaDeComando.Rodar(e.Args);
@@ -66,17 +65,40 @@ namespace Altitude {
             Avisos.Novo += (t, erro) => { if (erro) erros.Add(t); };
             foreach (bool en in new[] { false, true })
             {
-                Idioma.Ingles = en; _janela = new Janela { Width = 1120, Height = 1500, WindowStartupLocation = WindowStartupLocation.Manual, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+                Idioma.Ingles = en; _janela = new Janela { Width = 1180, Height = 1300, WindowStartupLocation = WindowStartupLocation.Manual, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
                 _janela.Show(); await System.Threading.Tasks.Task.Delay(800);
-                foreach (Definicao d in Definicao.Todas)
+                string[] destinos = Definicao.Todas.Select(d => d.Id).Concat(new[] { "ajustes/Privacidade", "ajustes/Windows11", "ajustes/Recursos", "ajustes/Avancado", "aplicativos/atualizar", "aplicativos/inicio", "aplicativos/remover", "aplicativos/buscar:foto", "rede/teste", "rede/consertar", "perfis/jogos", "perfis/leve" }).ToArray();
+                foreach (string d in destinos)
                 {
-                    int n = erros.Count; _janela.Ir(d.Id); await System.Threading.Tasks.Task.Delay(d.Id == "hardware" || d.Id == "aplicativos" ? 9000 : 1500);
-                    Foto(Path.Combine(pasta, (en ? "en-" : "pt-") + d.Id + ".png"));
-                    foreach (string x in erros.Skip(n).ToList()) File.AppendAllText(Path.Combine(pasta, "erros.txt"), d.Id + ": " + x + "\r\n");
+                    int n = erros.Count; _janela.Ir(d); await System.Threading.Tasks.Task.Delay(d == "hardware" || d.StartsWith("aplicativos") ? 9000 : d == "inicio" ? 6000 : 2200);
+                    Foto(Path.Combine(pasta, (en ? "en-" : "pt-") + d.Replace('/', '-').Replace(':', '-') + ".png"));
+                    foreach (string x in erros.Skip(n).ToList()) File.AppendAllText(Path.Combine(pasta, "erros.txt"), d + ": " + x + "\r\n");
                 }
                 _janela.Close(); _janela = null;
             }
             File.AppendAllText(Path.Combine(pasta, "fim.txt"), "ok"); Shutdown(0);
+        }
+
+        /// <summary>Clica em partes da interface que não mudam o Windows e fotografa, no tamanho mínimo da janela.</summary>
+        async void Cliques(string pasta)
+        {
+            Directory.CreateDirectory(pasta); Idioma.Ingles = false; _janela = new Janela { Width = 940, Height = 620, WindowStartupLocation = WindowStartupLocation.Manual, Left = -3000, Top = 0, ShowActivated = false, ShowInTaskbar = false }; _janela.Show();
+            Func<int, System.Threading.Tasks.Task> espera = ms => System.Threading.Tasks.Task.Delay(ms); Action<string> foto = n => Foto(Path.Combine(pasta, n + ".png"));
+            Action<string> clicar = nome =>
+            {
+                System.Windows.Controls.Primitives.ButtonBase b = Achar(_janela).OfType<System.Windows.Controls.Primitives.ButtonBase>().FirstOrDefault(x => x.IsVisible && System.Windows.Automation.AutomationProperties.GetName(x).StartsWith(nome) || x.IsVisible && nome.Equals(x.Content as string));
+                if (b == null) { File.AppendAllText(Path.Combine(pasta, "erros.txt"), "não achei: " + nome + "\r\n"); return; }
+                b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            };
+            await espera(5000); foto("inicio"); _janela.Ir("ajustes"); await espera(1200); clicar("Para que serve: Otimizar o Windows"); await espera(900); foto("ajuda"); clicar("Mostrar mais"); await espera(900); clicar("Para que serve: Desligar a Restauração"); await espera(900); foto("mais");
+            _janela.Ir("aplicativos"); await espera(8000); clicar("Criar conteúdo"); await espera(1200); foto("kit"); _janela.Ir("aplicativos/buscar:video"); await espera(900); foto("busca-programa"); _janela.Ir("perfis"); await espera(1500); foto("perfis");
+            _janela.Ir("limpeza"); await espera(3000); clicar("Mostrar navegadores"); await espera(900); foto("limpeza"); _janela.Ir("rede"); await espera(1000); clicar("Achar o mais"); await espera(6000); foto("dns"); _janela.Ir("rede/teste"); await espera(800); clicar("Testar"); await espera(8000); foto("teste");
+            _janela.Busca.Text = "memoria"; await espera(900); foto("busca"); _janela.Ir("hardware"); await espera(8000); foto("hardware"); _janela.Ir("ferramentas"); await espera(1000); foto("ferramentas"); File.AppendAllText(Path.Combine(pasta, "fim.txt"), "ok"); Shutdown(0);
+        }
+
+        static IEnumerable<DependencyObject> Achar(DependencyObject d)
+        {
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++) { DependencyObject f = System.Windows.Media.VisualTreeHelper.GetChild(d, i); yield return f; foreach (DependencyObject n in Achar(f)) yield return n; }
         }
 
         void Foto(string arquivo)
@@ -86,7 +108,7 @@ namespace Altitude {
             System.Windows.Media.Imaging.PngBitmapEncoder e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b)); using (FileStream s = File.Create(arquivo)) e.Save(s);
         }
 #endif
-        static void Registrar(Exception ex) { if (ex != null) Logger.LogError("App", ex.ToString(), ""); }
+        static void Registrar(Exception ex) { if (ex != null) Log.Erro("App", ex.ToString(), ""); }
 
         public void Mostrar()
         {
@@ -117,12 +139,18 @@ namespace Altitude {
         {
             Forms.ContextMenuStrip m = new Forms.ContextMenuStrip();
             m.Items.Add(Idioma.T("Abrir", "Open"), null, (s, e) => Mostrar());
-            foreach (string[] p in new[] { new[] { "limpeza", "Limpeza", "Cleaner" }, new[] { "inicializacao", "Inicialização", "Startup" }, new[] { "rede", "Rede e DNS", "Network and DNS" } })
+            m.Items.Add(Idioma.T("Limpar memória", "Clear memory"), null, (s, e) => System.Threading.Tasks.Task.Run(() =>
+            {
+                string t; try { t = Manutencao.LimparMemoria(); } catch (Exception ex) { Registrar(ex); t = ex.Message; }
+                Dispatcher.BeginInvoke(new Action(() => _bandeja.ShowBalloonTip(4000, "Altitude Optimizer", t, Forms.ToolTipIcon.None)));
+            }));
+            m.Items.Add(new Forms.ToolStripSeparator());
+            foreach (string[] p in new[] { new[] { "jogo", "Jogos", "Games" }, new[] { "limpeza", "Limpeza", "Cleaner" }, new[] { "aplicativos/inicio", "Abrem com o Windows", "Open with Windows" }, new[] { "rede", "Internet", "Internet" } })
             {
                 string id = p[0]; m.Items.Add(Idioma.T(p[1], p[2]), null, (s, e) => { Mostrar(); _janela.Ir(id); });
             }
             m.Items.Add(new Forms.ToolStripSeparator());
-            m.Items.Add(Idioma.T("Reiniciar o Explorador", "Restart Explorer"), null, (s, e) => Utilities.RestartExplorer());
+            m.Items.Add(Idioma.T("Reiniciar a barra de tarefas", "Restart the taskbar"), null, (s, e) => System.Threading.Tasks.Task.Run(() => Explorador.Reiniciar()));
             m.Items.Add(Idioma.T("Sair", "Exit"), null, (s, e) => Sair());
             _bandeja.ContextMenuStrip = m;
         }
